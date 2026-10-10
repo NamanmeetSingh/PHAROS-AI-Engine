@@ -1,0 +1,63 @@
+# 3) Start the engine (GPU) behind an https tunnel and PROVE that the public address accepts the token before printing it.
+#    Safe to re-run: it first stops any server/tunnel left over from an earlier run (an old server keeps the port AND its old token, which is how a new address can
+#    end up rejecting its own new token).
+import secrets, subprocess, sys, time, re, threading
+subprocess.run('pkill -f "uvicorn server:app"; pkill -f cloudflared; sleep 2', shell=True)
+subprocess.run([sys.executable, '-m', 'pip', '-q', 'install', 'fastapi', 'uvicorn', 'scikit-learn==1.7.0', 'scipy', 'joblib', 'requests'], check=True)   # 1.7.0 = the version the intent models were saved with
+import requests
+if not os.path.exists('cloudflared'):
+    subprocess.run('wget -q -O cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared', shell=True, check=True)
+TOKEN = secrets.token_urlsafe(16)
+env = dict(os.environ, PHAROS_TOKEN=TOKEN, PHAROS_DEVICE='cuda', PHAROS_ASR='large-v3', PHAROS_INDIC='1')
+# Optional synthetic-voice signal. Preferred: the XLS-R detector (voice_ssl.pth from 05, saved in Drive/asvspoof) with threshold 1.3, chosen in 06 so that only 5 % of the real
+# call chunks fall below it (the notebook-05 default of 10.88 flagged 89 % of them). Fallback: the phone CNN voice_v2.pth. Put the file in /content, or mount Drive first
+# (from google.colab import drive; drive.mount('/content/drive')). Without a file the voice check is simply off.
+VOICE, VOICE_THR = None, None
+for p, thr in (('/content/voice_ssl.pth', 1.3), ('/content/drive/MyDrive/asvspoof/voice_ssl.pth', 1.3), ('/content/voice_v2.pth', None), ('/content/drive/MyDrive/asvspoof/voice_v2.pth', None)):
+    if os.path.exists(p): VOICE, VOICE_THR = p, thr; break
+if VOICE: env['PHAROS_VOICE'] = VOICE
+if VOICE_THR is not None: env['PHAROS_VOICE_THR'] = str(VOICE_THR)
+env['PHAROS_ADAPT'] = '1'                      # learn alert sensitivity from the app's Real scam / False alarm buttons (kept on this temporary Colab disk only)
+print('voice check:', VOICE or 'off')
+srv = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'server:app', '--host', '127.0.0.1', '--port', '8765'], cwd='pharos-engine', env=env,
+                       stdout=open('/content/server.log', 'w'), stderr=subprocess.STDOUT)
+
+
+def accepts(u):
+    try: return requests.get(u + '/v1/health', headers={'X-Pharos-Token': TOKEN}, timeout=10).json().get('auth') is True
+    except Exception: return False
+
+
+for _ in range(60):                             # large-v3 + Indic take a minute or two to load
+    time.sleep(5)
+    if srv.poll() is not None: raise SystemExit('The engine process stopped: read /content/server.log')
+    if accepts('http://127.0.0.1:8765'): break
+else: raise SystemExit('The engine did not start in 5 minutes: read /content/server.log')
+
+
+def start_tunnel():
+    t = subprocess.Popen(['./cloudflared', 'tunnel', '--url', 'http://127.0.0.1:8765', '--no-autoupdate'], stderr=subprocess.PIPE, text=True)
+    for line in t.stderr:
+        m = re.search(r'https://[a-z0-9-]+\.trycloudflare\.com', line)
+        if m: return t, m.group(0)
+    raise SystemExit('cloudflared exited without giving an address')
+
+
+tun, url = start_tunnel()
+for _ in range(20):
+    if accepts(url): break
+    time.sleep(3)
+else: raise SystemExit('STOP: the public address does not accept the token. Runtime > Restart session, then run the cells again.')
+print('=' * 64); print('ENGINE ADDRESS:', url); print('ACCESS TOKEN  :', TOKEN); print('VERIFIED: this address answers with this token. Send both to the phone.'); print('=' * 64)
+
+
+def watchdog():                                 # keeps the tunnel alive: a dropped tunnel gets a new address, printed here (same token)
+    global tun, url
+    while True:
+        time.sleep(30)
+        if srv.poll() is not None: print('ENGINE PROCESS STOPPED: read /content/server.log'); return
+        if tun.poll() is not None or not accepts(url):
+            tun, url = start_tunnel(); print('TUNNEL RESTARTED. NEW ENGINE ADDRESS:', url, '(same token)')
+
+
+threading.Thread(target=watchdog, daemon=True).start()

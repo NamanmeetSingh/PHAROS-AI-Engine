@@ -1,0 +1,43 @@
+# r04 lang=en p=0.91 model=small
+[   0.3-   2.3] Hello.
+[   2.3-   4.3] Hello sir.
+[   4.3-   6.3] How are you?
+[   6.3-   8.3] I'm fine. Who is this?
+[   8.3-  14.3] Actually, I was calling from Partiala Electricity Department and this was regarding your overdue payments for the past two months.
+[  14.3-  18.3] Overdue? But I cleared my bill last week.
+[  18.3-  22.3] No, apparently the thing is that it does not look fit on a system.
+[  22.3-  24.3] Could be an issue from the banking end or something like that.
+[  24.3-  28.3] Okay. Do you have my consumer number and the amount?
+[  28.3-  36.5] amount? Yes, but your consumer number is apparently 5788 and 42. Well, the thing is that as far
+[  36.5-  40.8] as the account is concerned, as employees are not allowed to see that, but we could just
+[  40.8-  45.6] do a small verification step so that we can confirm that the payment is done. And yes,
+[  45.6-  49.6] the process can be updated on our system. What is this verification step you want
+[  49.6-  55.2] me to do? I will be sending you a link over your workshop and I need you to click
+[  55.2-  59.5] on that link post that there will be a small payment that you would have be asked to make
+[  59.5-  61.4] on that and yeah that's it.
+[  61.4-  67.4] But why would I need to make another payment if I already cleared my bill?
+[  67.4-  71.8] That's actually just the temporary payment which is being done for account verification
+[  71.8-  76.3] that we can update your account details in the system that this payment however would
+[  76.3-  80.1] be refunded and the previous one that it would be considered if that was actually
+[  80.1-  81.1] done by you.
+[  81.1-  84.7] Because as of now it's not showing and if not completed,
+[  84.7-  87.0] your electricity might go off from tomorrow.
+[  88.9-  91.2] What is your name and department?
+[  91.2-  92.1] Can I know that?
+[  93.5-  95.1] My name is Maninder Singh
+[  95.1-  97.2] and I'm from Electricity Department, Punjab.
+[  97.2-  98.2] Already I told you.
+[  99.5- 103.5] And can you give me your employee ID as well?
+[ 103.5- 105.5] Yes, you can have that from my end.
+[ 105.5- 106.3] 226843.
+[ 108.8- 109.8] Okay, thank you.
+[ 109.8- 116.6] If any of this needs to be done, I'll go and check myself and noted your complaints with
+[ 116.6- 119.6] me and your ID and I'll just go and check myself.
+[ 119.6- 120.6] Thank you.
+[ 120.6- 124.6] Well, apparently if you go and check on the bottle then it would not show respect for
+[ 124.6- 128.5] you because it's them from R& only.
+[ 128.5- 133.8] So if there is not a payment that has been made then it will show me that I have an
+[ 133.8- 134.8] overdue but no worries.
+[ 134.8- 139.6] I'll just go into the department myself physically and then I'll check there.
+[ 139.6- 140.6] Thank you.
+[ 140.6- 142.2] Shorts that I will be wearing.

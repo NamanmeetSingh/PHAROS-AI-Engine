@@ -1,0 +1,20 @@
+# r06 lang=en p=0.99 model=small
+[   0.2-   5.2] Hello, hello, I'm calling regarding a recent delivery.
+[   5.2-  10.8] There's a problem with the address which delivery the parcel schedule
+[  10.8-  14.8] for today our system shows that the address isn't complete.
+[  15.2-  18.2] I haven't received any messages about that.
+[  18.5-  20.2] Yeah, that's why I'm calling you.
+[  20.2-  21.8] We can correct it immediately.
+[  21.8-  24.6] If you can confirm just small information about you
+[  24.7-  26.2] for information.
+[  26.5-  28.8] Yeah, your address full address
+[  28.8-  34.8] and a small verification payment payment how much it's a very small amount
+[  34.8-  40.4] just to verify the delivery details which company are you calling from the delivery
+[  40.4-  42.8] service that is handling your parcel.
+[  43.0-  44.3] I'm calling from there.
+[  44.6-  46.4] What's the tracking number?
+[  47.1-  49.2] Yeah, I don't have it with me right now,
+[  49.2-  54.1] but if you could just confirm me your address and you're the payment.
+[  54.1-  55.8] I can just do it right now.
+[  55.8-  59.8] Then I'll check my order through the official delivery app.
+[  59.8-  61.8] No, no wait.

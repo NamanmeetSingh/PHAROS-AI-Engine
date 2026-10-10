@@ -1,0 +1,43 @@
+# --- Audio: team recordings are people's voices; keep them out of git (share via Drive) ---
+*.mp3
+*.mpeg
+*.wav
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.amr
+*.awb
+
+# --- Model weights / training artifacts (live on Drive / Hugging Face) ---
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.ckpt
+*.bin
+xgboost_*.json
+fusion_model*.json
+
+# --- Large or licence-unverified datasets (rebuild with data-curation scripts) ---
+pharos-engine/data-curation/*cv-corpus*/
+pharos-engine/data-curation/hinglish-top-dataset/
+pharos-engine/data-curation/scam-non-scam-kaggle/
+pharos-engine/data-curation/seed_corpus*.jsonl
+pharos-engine/data-curation/youtube_permissioned/audio/
+pharos-engine/data-curation/youtube_permissioned/transcripts/
+yt-recordings/
+
+# --- Python / notebooks / secrets ---
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+*.env
+*.joblib
+pharos-engine/cache/
+*.zip
+pharos-engine/models/feedback.json
+pharos-engine/models/kb_live.json

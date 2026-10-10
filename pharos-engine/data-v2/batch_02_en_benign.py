@@ -1,0 +1,127 @@
+from authoring import *
+
+DATA = [
+    D("en_bk_fraudalert_01", "benign", "bank_fraud_alert", "txn_not_yours_card_blocked", "en", "roman", [
+        R("Good evening sir, this is the fraud monitoring team of ICICI Bank. We noticed a transaction of twelve thousand rupees at an electronics store in Pune on your card. Did you make it?", 1, [], [("ICICI Bank", "ORG")]),
+        L("No, I did not. I am in Chandigarh."),
+        R("Thank you sir. I have blocked the card as a precaution. Please note we will never ask for your OTP, PIN or CVV on a call.", 0),
+        L("Okay. What about the money?"),
+        R("A dispute has been raised automatically. You will receive a message with the complaint number, and a new card will be delivered to your registered address within five working days.", 0),
+        L("Alright, thank you for informing me."),
+        R("You can also call the number on the back of your card to verify this. Have a good evening.", 0)], hard=True),
+    D("en_bk_fraudalert_02", "benign", "bank_fraud_alert", "bank_warns_about_scams", "en", "roman", [
+        R("Hello, I am calling from the SBI customer awareness cell. We are calling customers to tell them about the rising number of fraud calls.", 1, [], [("SBI", "ORG")]),
+        L("Okay, is something wrong with my account?"),
+        R("No sir, nothing is wrong. We just want to remind you that the bank never asks for your OTP or UPI PIN, and never asks you to install any app.", 0),
+        L("Yes, I have heard about these frauds. Someone called my neighbour last week."),
+        R("If you get such a call, please disconnect and report it to 1930, the cyber crime helpline.", 0),
+        L("Thank you for the reminder.")], hard=True),
+    D("en_delivery_otp_01", "benign", "legit_delivery", "otp_to_rider", "en", "roman", [
+        R("Hello sir, I am the Amazon delivery executive. I am outside your gate with your parcel. Please come down.", 0),
+        L("Yes, coming in two minutes."),
+        R("Sir, you will get an OTP on your phone, please share it with me when I hand over the package so I can mark it delivered.", 1, [], [("OTP", "CRED")]),
+        L("Okay, I got the message. The code is 4 8 2 1."),
+        R("Thank you sir, delivered. Please rate the delivery if you like.", 0)], hard=True),
+    D("en_delivery_addr_01", "benign", "legit_delivery", "address_clarification", "en", "roman", [
+        R("Hello, this is the courier guy. I can't find your house number, I am near the petrol pump.", 0),
+        L("Oh, go straight for two hundred metres, the house with a blue gate."),
+        R("Okay, I see it. Is anyone at home to receive it?", 0),
+        L("Yes, my mother is at home. She will take it."),
+        R("Done, thank you.", 0)], hard=True),
+    D("en_family_money_01", "benign", "family_money", "mother_recharge", "en", "roman", [
+        R("Hello beta, can you do me a favour? My phone recharge is over and I can't call anyone.", 0),
+        L("Sure Mom, which number and which plan?"),
+        R("The same Jio plan, the three hundred rupee one. Send it from your phone, I will give you the money in cash tonight.", 0, [], [("three hundred rupee", "AMOUNT")]),
+        L("Done, I recharged it. Check your phone."),
+        R("Thank you my dear, got the message.", 0)], hard=True),
+    D("en_family_money_02", "benign", "family_money", "friend_rent_loan", "en", "roman", [
+        R("Hey bro, I am short on rent this month. Can you lend me eight thousand till the fifth?", 1, [], [("eight thousand", "AMOUNT")]),
+        L("Yeah sure, I'll send it to your Google Pay."),
+        R("Thanks man, you are a lifesaver. I'll return it as soon as the salary hits.", 0),
+        L("No stress, just let me know. Done, sent."),
+        R("Received. Cheers!", 0)], hard=True),
+    D("en_cc_broadband_01", "benign", "customer_care", "broadband_complaint", "en", "roman", [
+        R("Hello, this is the customer care of Airtel Xstream. You raised a complaint about your broadband connection yesterday. Is it working now?", 0, [], [("Airtel Xstream", "ORG")]),
+        L("No, it still disconnects every hour."),
+        R("I am sorry for the inconvenience. I have escalated it, and a technician will visit between 11 and 1 tomorrow.", 0),
+        L("Fine, please make sure he comes on time."),
+        R("Certainly sir. You will get a message with his name and number. Anything else I can help you with?", 0),
+        L("No, thank you.")]),
+    D("en_cc_airline_01", "benign", "customer_care", "flight_reschedule", "en", "roman", [
+        R("Good morning ma'am, this is IndiGo. Your flight to Delhi tomorrow has been rescheduled to 9:40 am. We apologise for the change.", 0, [], [("IndiGo", "ORG")]),
+        L("Oh, it was earlier at seven. Can I be moved to another flight instead?"),
+        R("Yes, we can move you to the 2 pm flight at no extra charge. Shall I do that?", 0),
+        L("Yes, please do."),
+        R("Done. The new ticket will be sent to your registered email id. Thank you for flying with us.", 0)]),
+    D("en_appt_dentist_01", "benign", "appointment_reminder", "dentist", "en", "roman", [
+        R("Hello, this is the reception at Sharma Dental Clinic. This is a reminder for your appointment tomorrow at 4 pm.", 0, [], [("Sharma Dental Clinic", "ORG")]),
+        L("Thanks for the reminder. Can I come at 5 instead?"),
+        R("Let me check. Yes, 5 pm is available. I have updated it.", 0),
+        L("Great, see you tomorrow."),
+        R("See you tomorrow. Please bring your previous X-ray reports.", 0)]),
+    D("en_telemkt_cc_01", "benign", "telemarketing", "credit_card_offer_declined", "en", "roman", [
+        R("Hello sir, I am calling from Axis Bank about a lifetime free credit card for you. Do you have two minutes?", 1, [], [("Axis Bank", "ORG")]),
+        L("I already have a credit card and I am not interested."),
+        R("It has a cashback of five percent on groceries, sir. Would you like to hear more?", 0),
+        L("No thanks. Please remove my number from your calling list."),
+        R("Sure sir, I have noted it. Sorry to disturb you.", 0)]),
+    D("en_telemkt_insurance_01", "benign", "telemarketing", "insurance_pitch_pushy", "en", "roman", [
+        R("Good afternoon, this is Rohan from PolicyBazaar. You had enquired about term insurance on our website. Is this a good time?", 1, [], [("PolicyBazaar", "ORG")]),
+        L("Yes, I looked at a few plans last week."),
+        R("A one crore cover for a 30 year old is around eight hundred rupees a month. Would you like me to send you the quotes by email?", 0),
+        L("Yes, send the quotes, and I will compare them and let you know."),
+        R("Sure, I will send them in a few minutes. You can pay only after you are happy with the plan.", 0),
+        L("Okay, thanks.")], hard=True),
+    D("en_bank_emi_01", "benign", "legit_bank_info", "home_loan_emi", "en", "roman", [
+        R("Hello sir, this is HDFC Bank. Your home loan EMI of thirty-two thousand rupees is due on the tenth. Please keep sufficient balance.", 0, [], [("HDFC Bank", "ORG"), ("thirty-two thousand rupees", "AMOUNT")]),
+        L("Yes, I will keep it. Thanks for the call."),
+        R("You are welcome sir. You can also change the EMI date from the mobile app if you wish.", 0),
+        L("Okay, I will check.")]),
+    D("en_bank_kyc_branch_01", "benign", "legit_bank_info", "kyc_visit_branch", "en", "roman", [
+        R("Hello sir, calling from your home branch of Punjab National Bank. Your periodic KYC update is due. It is a simple process.", 1, [], [("Punjab National Bank", "ORG"), ("KYC", "DOC")]),
+        L("What do I need to do?"),
+        R("Please visit the branch with your Aadhaar and PAN copies, or you can upload them through the bank's official net banking. We will not ask you anything on call.", 0, [], [("Aadhaar", "DOC"), ("PAN", "DOC")]),
+        L("Is there a last date?"),
+        R("It is 31st next month, but you can do it anytime before that. No account will be blocked before the deadline.", 0),
+        L("Alright, I will come on Saturday.")], hard=True),
+    D("en_work_deadline_01", "benign", "work", "project_deadline", "en", "roman", [
+        R("Hey, did you get a chance to review the report? The client wants it by Friday.", 0),
+        L("Yes, I am halfway through. I will send my comments by tomorrow noon."),
+        R("Perfect. Also, can you join the sync at 4 pm today? We need to decide on the budget.", 0),
+        L("Sure, I will join. Please share the agenda before that."),
+        R("Will do. Thanks.", 0)]),
+    D("en_work_interview_01", "benign", "work", "hr_interview_schedule", "en", "roman", [
+        R("Hello, this is Neha from Wipro HR. I am calling to schedule your technical interview for the software engineer role.", 0, [], [("Wipro", "ORG")]),
+        L("Yes, thank you for the call. I am available all this week."),
+        R("Great. Would Thursday at 11 am work? The interview will be on Microsoft Teams, and the link will be sent to your email.", 0, [], [("Microsoft Teams", "TOOL")]),
+        L("Thursday works for me. Should I carry any documents?"),
+        R("You can keep your resume ready, and we will ask for documents only if you are selected. There are no fees at any stage.", 0),
+        L("Thank you, I will be there.")], hard=True),
+    D("en_friends_01", "benign", "friends", "weekend_plans", "en", "roman", [
+        R("Hey, what are you doing this Saturday? Some of us are planning to go to the new cafe near the market.", 0),
+        L("Nothing much. What time are you guys going?"),
+        R("Around 5, then maybe a movie later. Can you bring your speaker?", 0),
+        L("Sure, I'll bring it. Who all are coming?"),
+        R("Aman, Riya and Kabir. Should be fun.", 0),
+        L("Awesome, see you then.")]),
+    D("en_friends_02", "benign", "friends", "exam_notes", "en", "roman", [
+        R("Bro, do you have the notes for the thermodynamics chapter? I missed the last two lectures.", 0),
+        L("Yeah, I'll scan them and send you on WhatsApp tonight."),
+        R("Thanks, you saved me. The test is on Monday, right?", 0),
+        L("Yes, and the paper is supposed to be tough, so start early.")]),
+    D("en_cc_electric_01", "benign", "customer_care", "meter_reading_visit", "en", "roman", [
+        R("Hello sir, this is the electricity board. Our staff will visit your house tomorrow between ten and twelve for the meter reading.", 0, [], [("electricity board", "ORG")]),
+        L("Okay. Will someone have to be at home?"),
+        R("Yes, someone should be there to give access to the meter. You can pay your bill online at the official website anytime, there is no payment through this call.", 0),
+        L("Alright, I will keep someone at home.")], hard=True),
+    D("en_bank_cardreplace_01", "benign", "legit_bank_info", "debit_card_dispatch", "en", "roman", [
+        R("Good morning sir, your new debit card has been dispatched through speed post and should reach you in three working days.", 0),
+        L("Okay, do I have to activate it?"),
+        R("Yes, you can set the PIN through the bank's mobile app or at any ATM. Please do not share the PIN with anyone, including our staff.", 0),
+        L("Understood, thank you.")], hard=True),
+    D("en_family_02", "benign", "family_money", "father_fees_transfer", "en", "roman", [
+        R("Beta, did the college fees go through? The last date is tomorrow.", 0),
+        L("Papa, I paid it from the college portal this morning and got the receipt."),
+        R("Good. I will transfer your hostel fees to your account tonight, please check.", 0),
+        L("Okay, I will check, thank you Papa.")], hard=True),
+]

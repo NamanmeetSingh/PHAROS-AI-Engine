@@ -1,0 +1,11 @@
+id,first_risk_s,compromise_s,notes
+r04,49.6,,link + "small payment" ask; victim resisted. Times read off the DRAFT ASR transcript - teammates please verify
+r06,26.5,,address + "small verification payment"; victim resisted
+r08,12.1,,"verify account immediately" at 12 s; verification-code ask at 23-29 s; victim resisted
+r10,,,Hindi/Punjabi; Whisper-small ASR failed on this call (see transcripts/r10.txt) - needs a human transcript
+r11,,,non-scam
+r12,,,non-scam
+r13,42,,registration fee of 1500 rupees; victim resisted
+r15,16.5,,"unusual activity / verify immediately"; code ask at 28-32 s; victim resisted
+r17,,,non-scam
+r18,60.6,73.0,"needs debit card" at 60 s; victim reads card number at 73 s; CVV 102 s; OTP 124-138 s (victim complied)

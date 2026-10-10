@@ -1,0 +1,15 @@
+# PHAROS engine server: the versions it was developed and tested with (Python 3.12). On Colab the notebook installs what it needs; use this file for a VM or a laptop.
+#   pip install -r requirements-server.txt
+#   PHAROS_TOKEN=<long random secret> uvicorn server:app --host 127.0.0.1 --port 8765        (put an https reverse proxy or tunnel in front; see DEPLOY.md)
+fastapi==0.115.4
+uvicorn==0.32.0
+numpy==1.26.4
+scipy==1.12.0
+scikit-learn==1.7.0        # the intent models are pickled with this version: a different one only warns, but pin it
+joblib==1.3.2
+faster-whisper==1.2.1      # ASR (also ships the Silero VAD model the engine uses)
+requests==2.32.3           # tools/remote_replay.py
+
+# Hindi/Punjabi ASR (AI4Bharat IndicConformer, gated model: accept its licence on Hugging Face) and the voice-clone detectors; needed with PHAROS_INDIC=1 / PHAROS_VOICE=...
+# torch==2.4.0  transformers==4.46.0  onnxruntime==1.20.0 (onnxruntime-gpu on a GPU)  huggingface-hub==0.26.1
+# GPU Whisper additionally needs the CUDA 12 cuBLAS/cuDNN libraries: pip install nvidia-cublas-cu12 nvidia-cudnn-cu12

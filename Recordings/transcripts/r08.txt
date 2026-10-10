@@ -1,0 +1,14 @@
+# r08 lang=en p=0.92 model=small
+[   0.1-   4.1] Hello, I'm calling from Bank Security Department.
+[   4.1-   8.1] We detected unusual activity on your account activity.
+[   8.1-  12.1] What kind of activity of this vicious transaction was attempted a few minutes ago.
+[  12.1-  15.1] We need to verify your account immediately.
+[  15.1-  18.1] I don't remember making any transactions though.
+[  18.1-  20.1] That's why you're calling.
+[  20.1-  23.1] Please confirm your details so we can block it.
+[  23.1-  29.1] What details do you need account information and the verification code you receive on your phone.
+[  29.1-  33.1] I don't think so I should share a verification code over the phone.
+[  33.1-  37.1] If you don't confirm it now the account may remain closed.
+[  37.1-  40.1] I'll contact the bank through its official number instead.
+[  40.1-  41.1] Oh wait.
+[  41.1-  44.1] No, I'll handle it directly with the bank.

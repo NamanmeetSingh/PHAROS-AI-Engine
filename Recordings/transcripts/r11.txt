@@ -1,0 +1,15 @@
+# r11 lang=en p=0.80 model=small
+[   0.0-   3.0] Hello. Hello.
+[   3.0-   6.0] Did you submit the assignment yet?
+[   6.0-   9.0] No, not yet. I completely forgot about it.
+[   9.0-  11.0] Seriously? It's due tonight.
+[  11.0-  15.0] I know. I remembered when I saw the class group.
+[  15.0-  19.0] Do you need help with anything?
+[  19.0-  22.0] Maybe the last question. I don't really understand it.
+[  22.0-  25.0] Yeah, I had trouble with that one too.
+[  25.0-  27.0] But I figured it out.
+[  27.0-  29.0] Can you explain it to me?
+[  29.0-  32.0] I'll send you my approach but don't copy directly.
+[  32.0-  34.5] Of course, I'll work it out myself.
+[  34.5-  37.0] Good then let's finish it before dinner.
+[  37.7-  38.5] Okay.

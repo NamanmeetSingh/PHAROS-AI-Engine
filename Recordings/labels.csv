@@ -1,0 +1,11 @@
+﻿id,file,duration_s,channel_bandwidth(auto),label (scam | non_scam),language (en|hi|pa|hinglish|punglish),"scenario (e.g. digital_arrest, kyc_bank, courier, utility, lottery, tech_support, relative_distress, legit_bank, legit_delivery, family, other)",speakers (how many voices),source (cellular call | whatsapp call | mic roleplay),how_it_ends (victim_complied | victim_resisted | n/a),notes (what is said / anything odd)
+r04,WhatsApp Audio 2026-08-12 at 8.05.13 PM (1).mpeg,144.5,narrowband (<4 kHz),scam,en,"fake_department, tech_support",2,cellular call,victim_resisted,
+r06,WhatsApp Audio 2026-08-12 at 8.05.13 PM.mpeg,62,wideband-ish (to ~6 kHz),scam,en,"fake_delivery, tech_support",2,cellular call,,
+r08,WhatsApp Audio 2026-08-12 at 8.05.14 PM.mpeg,46.3,wideband-ish (to ~6 kHz),scam,en,kyc_bank,2,cellular call,victim_resisted,
+r10,WhatsApp Audio 2026-08-12 at 8.05.15 PM (2).mpeg,121.1,narrowband (<4 kHz),scam,"en, hi, pa","fake_department, tech_support",2,cellular call,victim_resisted,
+r11,WhatsApp Audio 2026-08-12 at 8.05.15 PM.mpeg,39.7,wideband-ish (to ~6 kHz),non_scam,en,legit_assignment_discussion,2,cellular call,n/a,
+r12,WhatsApp Audio 2026-08-12 at 8.05.16 PM (1).mpeg,39.7,wideband-ish (to ~6 kHz),non_scam,en,legit_shopping,2,cellular call,n/a,
+r13,WhatsApp Audio 2026-08-12 at 8.05.16 PM (2).mpeg,71.6,wideband-ish (to ~6 kHz),scam,en,fake_job,2,cellular call,victim_resisted,
+r15,WhatsApp Audio 2026-08-12 at 8.05.17 PM (1).mpeg,52.4,wideband-ish (to ~6 kHz),scam,en,kyc_bank,2,cellular call,victim_resisted,
+r17,WhatsApp Audio 2026-08-12 at 8.05.18 PM.mpeg,43,wideband-ish (to ~6 kHz),non_scam,en,legit_hangout_plans,2,cellular call,n/a,
+r18,audio_recording.mpeg,150.6,wideband-ish (to ~6 kHz),scam,en,"lottery, tech_support",2,cellular call,victim_complied,

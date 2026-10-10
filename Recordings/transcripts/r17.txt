@@ -1,0 +1,19 @@
+# r17 lang=en p=0.97 model=small
+[   1.1-   2.1] Hello.
+[   2.1-   3.1] Hi.
+[   3.1-   6.5] Hey, are you free for lunch today?
+[   6.5-   7.5] I think so.
+[   7.5-   9.0] What are you planning?
+[   9.0-  13.0] I was thinking of trying out that new cafe near the college.
+[  13.0-  15.3] The one everyone has been talking about.
+[  15.3-  16.3] Yes, exactly.
+[  16.3-  20.1] Apparently, the sandwiches are really good.
+[  20.1-  21.1] Sounds nice.
+[  21.1-  22.1] What time?
+[  22.1-  23.1] Around 1.
+[  23.1-  25.5] We can go after the class.
+[  25.5-  26.5] Sure.
+[  26.5-  30.6] But I don't want anything too spicy today.
+[  30.6-  34.5] Oh, no problem. They have plenty of options.
+[  34.5-  38.5] Okay, let's ask other about these two.
+[  38.5-  40.5] Okay, I'll miss them now.

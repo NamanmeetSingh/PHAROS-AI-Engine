@@ -1,0 +1,20 @@
+# r18 lang=en p=0.96 model=small
+[   1.3-  10.3] Hello. Hello, sir. I am I'm talking from Flipkart customer sport. Am I speaking with her noor? Yes, sir.
+[  10.3-  20.3] So when there was an order of around 18,000 fees that was placed from your account, I just want to confirm whether you made this purchase.
+[  20.3-  24.3] What? No, I didn't place any order.
+[  24.3-  31.4] Okay, no worries. That's why our fraud team flagged it. We can just cancel the order and initiate the refund right away
+[  32.7-  34.7] Yeah, please do that
+[  34.7-  40.2] Sure, I'll just help you with that. I need you to verify your account. So
+[  41.0-  48.7] You'll just receive a verification request on your phone and you can confirm it. So the cancel order will be placed
+[  49.8-  51.8] Okay, let me see
+[  51.8-  60.6] Yeah, I did go to message. Yeah, that's it go ahead and confirm it. Yeah, then perfect.
+[  60.6-  65.1] The order has been cancelled now for the refund. I just need your debit card that is
+[  65.1-  73.0] distributed with a flip card account. Okay, let me fetch it. Yeah, can you tell me the
+[  73.0-  92.2] I would cut numbers yes three three four five nine seven six two four eight one
+[  92.2- 102.5] nine right can you also give me the CB for this is that necessary yeah for me
+[ 102.5- 111.5] to confirm your refund I just need your CVV for a okay it's 248 okay now that
+[ 111.5- 116.5] I've got your details I'll just there will be an OTP sent to you that will
+[ 116.5- 124.5] verify from your end the refund process can you give me that yeah yeah wait I
+[ 124.5- 138.5] I haven't got you ought to be yeah it's 9478 9478 great so yeah the refund has been processed
+[ 138.5- 144.3] the money will be transferred to you within 24 hours thank you for coming to flipkart
+[ 144.3- 149.4] okay sir have a nice day thank you
