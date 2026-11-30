@@ -14,8 +14,8 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             if os.path.splitext(f)[1] in skip_ext and not (f.endswith(".md") and "data-v2" in d): continue
             z.write(os.path.join(d, f), os.path.join("pharos-engine", os.path.relpath(os.path.join(d, f), root))); n += 1
     if "--with-model" in sys.argv:
-        for m in ("intent.joblib", "intent_nomirrors_asr.joblib"):   # shipping model + the evaluation model (trained without the 3 near-copies of real calls)
-            z.write(os.path.join(root, "models", m), "pharos-engine/models/" + m); n += 1
+        for m in ("intent.joblib", "intent_nomirrors_asr.joblib", "ner.joblib"):   # shipping model + the evaluation model (trained without the 3 near-copies of real calls) + the entity tagger
+            if os.path.exists(os.path.join(root, "models", m)): z.write(os.path.join(root, "models", m), "pharos-engine/models/" + m); n += 1
 print(n, "files ->", out, round(os.path.getsize(out) / 1e6, 1), "MB")
 
 if "--recordings" in sys.argv:  # the labelled real calls for the GPU replay (Recordings.zip: labels.csv, events.csv + the audio files they list)

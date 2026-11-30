@@ -232,7 +232,7 @@ def _score_ssl(net, arrs):
 
 
 def train_ssl(bona, spoof, dev_bona, dev_spoof, out, steps=4000, bs=16, win_s=2.0, lr_ssl=2e-5, lr_head=1e-3, eval_every=500,
-              source="facebook/wav2vec2-xls-r-300m", seed=0):
+              source="facebook/wav2vec2-xls-r-300m", seed=0, arch="mlp"):
     """Fine-tune XLS-R 300M (CNN feature encoder frozen) as a bona fide/spoof classifier on 2 s crops of phone-codec audio.
     fp32 + gradient clipping (fp16 produced NaN losses for the CNN detector). Saves the best dev-EER checkpoint in fp16 (~600 MB)."""
     rng = np.random.default_rng(seed); torch.manual_seed(seed)
@@ -242,7 +242,11 @@ def train_ssl(bona, spoof, dev_bona, dev_spoof, out, steps=4000, bs=16, win_s=2.
     def crop(a):
         if len(a) < W: a = np.tile(a, W // len(a) + 1)
         i = rng.integers(0, len(a) - W + 1); return a[i:i + W]
-    net = SSLNet(source).to(DEV); net.ssl.freeze_feature_encoder(); net.train()
+    if arch == "gat":                                    # XLS-R + graph-attention back-end (pharos/ssl_gat.py, notebook 08)
+        from pharos.ssl_gat import SSLGraphNet
+        net = SSLGraphNet(source).to(DEV)
+    else: net = SSLNet(source).to(DEV)
+    net.ssl.freeze_feature_encoder(); net.train()
     opt = torch.optim.AdamW([{"params": [q for q in net.ssl.parameters() if q.requires_grad], "lr": lr_ssl},
                              {"params": [net.layer_w, *net.head.parameters()], "lr": lr_head}], weight_decay=1e-4)
     warm = max(1, min(200, steps // 10))
@@ -261,7 +265,7 @@ def train_ssl(bona, spoof, dev_bona, dev_spoof, out, steps=4000, bs=16, win_s=2.
             print(f"step {step:5d} loss {np.mean(run[-eval_every:]):.4f} dev EER {e:.2f}% (threshold {thr:.2f}) {time.time() - t0:.0f}s", flush=True)
             if e < best:
                 best = e
-                torch.save({"kind": "xlsr", "source": source if isinstance(source, str) else "custom", "threshold": float(thr), "dev_eer": float(e), "steps": step,
+                torch.save({"kind": "xlsr-gat" if arch == "gat" else "xlsr", "source": source if isinstance(source, str) else "custom", "threshold": float(thr), "dev_eer": float(e), "steps": step,
                             "state_dict": {k: v.half() for k, v in net.state_dict().items()}}, out)
     print("saved", out, "best dev EER", round(best, 2))
     return out

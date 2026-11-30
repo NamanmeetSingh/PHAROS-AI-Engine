@@ -13,3 +13,7 @@ requests==2.32.3           # tools/remote_replay.py
 # Hindi/Punjabi ASR (AI4Bharat IndicConformer, gated model: accept its licence on Hugging Face) and the voice-clone detectors; needed with PHAROS_INDIC=1 / PHAROS_VOICE=...
 # torch==2.4.0  transformers==4.46.0  onnxruntime==1.20.0 (onnxruntime-gpu on a GPU)  huggingface-hub==0.26.1
 # GPU Whisper additionally needs the CUDA 12 cuBLAS/cuDNN libraries: pip install nvidia-cublas-cu12 nvidia-cudnn-cu12
+
+# v2.2 optional parts: entity evidence (models/ner.joblib) and the dense / transformer committee members (notebook 07)
+# sklearn-crfsuite==0.5.0  transformers==4.46.0 (+ torch 2.4.0)  sentencepiece
+# CPU note: torch 2.4.0+cpu needs eager attention for padded batches and one thread for WavLM (the code does both); a GPU is not affected

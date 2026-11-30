@@ -11,7 +11,7 @@ from sklearn.model_selection import GroupKFold
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from pharos.fusion import Fusion, FusionParams
 import random
-from pharos.intent import INTENTS, IntentModel, noisify, window
+from pharos.intent import INTENTS, IntentModel, noisify, window, window_raw
 from pharos.l1 import compliance
 from pharos.text import digit_run, normalize
 
@@ -34,9 +34,12 @@ def samples(d, view, cuts=(0.5, 1.0), noise=0.0, seed=0):
                 left -= nw
             loc = next((x for s, x in reversed(hist) if s == "local"), "")
             comp = compliance(normalize(loc), digit_run(loc)) if view == "split" else 0.0  # mixed audio: no speaker -> no compliance cue
-            x = window(hist, view)
-            if noise: x = noisify(x, random.Random(f"{seed}{d['id']}{k}{f}{view}"), noise, noise * 0.8, noise * 0.4)
-            out.append(dict(fam=d["family"], x=x, risk=risk, ints=[int(i in ints) for i in INTENTS], id=d["id"], k=k, f=f, comp=comp))
+            x, xr = window(hist, view), window_raw(hist, view)
+            if noise:
+                x = noisify(x, random.Random(f"{seed}{d['id']}{k}{f}{view}"), noise, noise * 0.8, noise * 0.4)
+                xr = noisify(xr, random.Random(f"{seed}{d['id']}{k}{f}{view}r"), noise, noise * 0.8, noise * 0.4)
+            out.append(dict(fam=d["family"], x=x, xr=xr, risk=risk, ints=[int(i in ints) for i in INTENTS], id=d["id"], k=k, f=f, comp=comp,
+                            hard=bool(d.get("hard_negative", False)), lang=d.get("language", "")))
     return out
 
 
@@ -101,7 +104,7 @@ def main():
     if a.dump_oof:
         import pickle
         meta = {d["id"]: {k: d[k] for k in ("label", "family", "language", "first_risk_turn", "compromise_turn", "asr_stream") if k in d} for d in D}
-        slim = {k: [{f: r[f] for f in ("k", "f", "risk", "comp", "p2", "p3", "pi")} for r in rs] for k, rs in oof.items()}
+        slim = {k: [{f: r[f] for f in ("k", "f", "risk", "ints", "comp", "p2", "p3", "pi")} for r in rs] for k, rs in oof.items()}
         pickle.dump((slim, meta), open(a.dump_oof, "wb"))
     for view, cond in VIEWS:
         key = f"{view}/{cond}"
@@ -152,7 +155,9 @@ def main():
         R = build(D)
         m = IntentModel(use_l2=not a.no_l2, use_l1=not a.no_l1).fit([r["x"] for r in R], [r["risk"] for r in R], [r["ints"] for r in R], [r["fam"] for r in R])
         os.makedirs(os.path.dirname(os.path.abspath(a.save)), exist_ok=True)
-        joblib.dump({"model": m, "fusion": best.__dict__}, a.save); print("saved", a.save, "trained on", len(D), "dialogues")
+        from pharos.online import ReplayMemory   # training windows kept for rehearsal and for the validation gate of the online learner (pharos/online.py)
+        replay = ReplayMemory.from_rows(R, keep=4000, seed=0).to_dict()
+        joblib.dump({"model": m, "fusion": best.__dict__, "replay": replay}, a.save); print("saved", a.save, "trained on", len(D), "dialogues; replay memory", len(replay["texts"]))
 
 
 if __name__ == "__main__":

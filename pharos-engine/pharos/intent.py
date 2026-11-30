@@ -5,7 +5,7 @@ Input is the last few seconds of conversation as the ASR gives it, in one of two
   mixed audio (VoIP / the role-played recordings):          all words, no speaker information
 Training uses both views, so the model works without channel separation. Features: word + char n-gram TF-IDF
 on the Roman-normalised text, plus the L1 keyword weights."""
-import math
+import math, re
 import numpy as np
 import scipy.sparse as sp
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -20,6 +20,25 @@ N_REMOTE, N_LOCAL, N_MIXED = 45, 20, 60  # words of context kept
 def window(turns, view):
     """turns: [(spk, text)] in call order. -> model input string."""
     toks = [(s, w) for s, t in turns for w in normalize(t).split()]
+    if view == "mixed": return " ".join(w for _, w in toks[-N_MIXED:])
+    r = [w for s, w in toks if s == "remote"][-N_REMOTE:]
+    l = ["L_" + w for s, w in toks if s == "local"][-N_LOCAL:]
+    return " ".join(r + l)
+
+
+_PUNCT = re.compile(r"[\s!\"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~।॥“”‘’…—–]+")
+
+
+def clean_raw(s):
+    """Light cleaning that KEEPS the script (Devanagari / Gurmukhi / Roman): the transformer and dense members were pre-trained on native text, so they
+    read the ASR output as written, not the lossy Roman transliteration the TF-IDF model uses. Digits are unified, punctuation removed, lower-cased."""
+    from .text import _DIGITS
+    return _PUNCT.sub(" ", s.translate(_DIGITS)).lower().strip()
+
+
+def window_raw(turns, view):
+    """Same window as `window` (same word budget per view) but script-preserving. turns: [(spk, raw text)]"""
+    toks = [(s, w) for s, t in turns for w in clean_raw(t).split()]
     if view == "mixed": return " ".join(w for _, w in toks[-N_MIXED:])
     r = [w for s, w in toks if s == "remote"][-N_REMOTE:]
     l = ["L_" + w for s, w in toks if s == "local"][-N_LOCAL:]
@@ -72,6 +91,7 @@ class IntentModel:
         parts = [self.w.transform(texts), self.c.transform(texts)]
         if getattr(self, "use_l1", True): parts.append(sp.csr_matrix(np.array([_l1(t) for t in texts])))
         if self.use_l2: parts.append(sp.csr_matrix(self._l2(texts, groups)))
+        if getattr(self, "use_res", False): parts.append(self.hasher.transform(texts))      # online-only block, see add_residual
         return sp.hstack(parts).tocsr()
 
     def fit(self, texts, risk, intents, groups=None, weights=None):
@@ -89,6 +109,19 @@ class IntentModel:
         for j in range(len(INTENTS)):
             y = np.asarray(intents)[:, j]
             self.hi.append(mk().fit(X, y, sample_weight=weights) if y.min() != y.max() else None)
+        return self
+
+    def add_residual(self, n_features=2 ** 16):
+        """An online-only block of hashed word uni/bi-grams, appended to every head with weight 0 (the predictions do not change). The TF-IDF vocabulary is fixed when the model is
+        trained, so a word that only appears in a new scam script cannot get a weight; hashed features have no vocabulary, so pharos.online can learn them from the user's answers."""
+        from sklearn.feature_extraction.text import HashingVectorizer
+        if getattr(self, "use_res", False): return self
+        self.hasher = HashingVectorizer(analyzer="word", token_pattern=r"\S+", ngram_range=(1, 2), n_features=n_features, alternate_sign=False, binary=True, norm="l2")
+        self.res_n = n_features
+        for h in [self.h2, self.h3] + list(self.hi):
+            if h is None: continue
+            h.coef_ = np.hstack([h.coef_, np.zeros((1, n_features), h.coef_.dtype)]); h.n_features_in_ = h.coef_.shape[1]
+        self.use_res = True
         return self
 
     def nearest_scam(self, text):
@@ -109,13 +142,14 @@ class IntentModel:
         i = int(d.argmax())
         return " ".join(w[starts[i]:starts[i] + n]).replace("L_", "") if d[i] >= drop else None
 
-    def add_kb(self, texts, risks):
+    def add_kb(self, texts, risks, group="live"):
         """Learn from the user's verdict: windows of a confirmed call join the retrieval knowledge base (the dotted loop on the 'RAG powered matrix' box).
-        The classifier weights stay as trained; only what a window is compared with grows."""
+        This only grows what a window is compared with; pharos.online changes the weights. `group` (one id per call) keeps a call's own windows out of
+        the retrieval features of that same call's training windows, otherwise every window would retrieve itself."""
         risks = np.asarray(risks)
         self.kbX = sp.vstack([self.kbX, self.w.transform(texts)]).tocsr()
         self.kbs, self.kbb = np.append(self.kbs, risks >= 2), np.append(self.kbb, risks == 0)
-        self.kbg = np.append(self.kbg, ["live"] * len(texts)); self.kbtext += list(texts)
+        self.kbg = np.append(self.kbg, [group] * len(texts)); self.kbtext += list(texts)
 
     def predict(self, texts):
         X = self._X(texts)

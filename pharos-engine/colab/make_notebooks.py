@@ -234,3 +234,39 @@ files.download('/content/voice_ssl_scores.json')
 ])
 
 print("wrote", [f for f in os.listdir(here) if f.endswith('.ipynb')])
+
+save("07_advanced_models.ipynb", [
+    md("# PHAROS advanced intent models (GPU)\n"
+       "Trains the committee members that are too heavy for a laptop and tests whether the committee beats the TF-IDF model on the SAME grouped cross-validation.\n\n"
+       "1. TF-IDF + rules + retrieval (the shipped model): out-of-fold predictions (CPU, a few minutes)\n"
+       "2. dense member: BGE-m3 embeddings -> linear probe + nearest-known-scam retrieval + zero-shot tactic prototypes\n"
+       "3. MuRIL fine-tuned as the intent model (about 40 minutes on a T4); XLM-R is optional\n"
+       "4. `train_ensemble.py`: stacked meta-learner, call-level comparison, ablations.\n\n"
+       "**Enable the committee in notebook 02 only if its table beats the TF-IDF member**: a weak member can make false alarms worse (a deliberately weak stand-in did, see ENGINE.md).\n\n"
+       "Upload `pharos-engine.zip` (python tools/make_bundle.py --with-model)."),
+    SETUP,
+    code("""
+!pip -q install transformers sentencepiece scikit-learn==1.7.0 scipy joblib sklearn-crfsuite
+!cd pharos-engine && python train/train_intent.py --no-mirrors --extra data-v2/asr_roundtrip.jsonl --dump-oof cache/oof_tfidf.pkl 2>&1 | tail -25
+"""),
+    md("## Dense member (BGE-m3, the design's multilingual encoder)"),
+    code("""
+!cd pharos-engine && python train/oof_dense.py --preset bge-m3 --oof cache/oof_dense_bge.pkl --final models/dense.joblib 2>&1 | tail -30
+# ablations of the three signals (optional, about as long each): add --no-probe / --no-knn / --no-zs and a different --oof name
+"""),
+    md("## MuRIL fine-tuned as the intent model (multi-task: risk >= 2, risk == 3, seven tactics)\nOptional second transformer: `--model FacebookAI/xlm-roberta-base --oof cache/oof_xlmr.pkl --final models/xlmr`."),
+    code("""
+!cd pharos-engine && python train/train_transformer_intent.py --model google/muril-base-cased --epochs 3 --bs 16 --oof cache/oof_muril.pkl --final models/muril 2>&1 | tail -40
+"""),
+    md("## Stack and compare\nRead the table: a member earns its place if the STACK row beats the TF-IDF row on benign warnings / SCAM at equal scam recall; the 'stack minus X' rows show who matters."),
+    code("""
+!cd pharos-engine && python train/train_ensemble.py --oof tfidf=cache/oof_tfidf.pkl dense=cache/oof_dense_bge.pkl muril=cache/oof_muril.pkl \\
+    --save models/ensemble --final-tfidf models/intent.joblib --final-dense models/dense.joblib --final-transformer muril=models/muril 2>&1 | tail -30
+"""),
+    code("""
+# keep the results: mount Drive, copy the committee (notebook 02 looks for /content/drive/MyDrive/pharos_models/ensemble) and the out-of-fold files
+from google.colab import drive; drive.mount('/content/drive')
+!mkdir -p /content/drive/MyDrive/pharos_models && cp -r pharos-engine/models/ensemble /content/drive/MyDrive/pharos_models/ && cp pharos-engine/cache/oof_*.pkl /content/drive/MyDrive/pharos_models/
+!ls -la /content/drive/MyDrive/pharos_models
+"""),
+])

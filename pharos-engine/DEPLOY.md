@@ -39,6 +39,7 @@ Other places that work with the same code: a Kaggle T4 notebook (same cells), an
 or the laptop over USB as a last resort (`adb reverse tcp:8765 tcp:8765`, address `http://127.0.0.1:8765`; CPU Whisper-small takes 4-6 s per chunk, so alerts come about 10 s later and Hindi/Punjabi is not available without the gated model).
 
 Server settings (environment): `PHAROS_TOKEN` (required), `PHAROS_DEVICE`, `PHAROS_ASR`, `PHAROS_INDIC`, `PHAROS_VOICE` + `PHAROS_VOICE_THR`, `PHAROS_ADAPT=1` (learn from the Real scam / False alarm buttons), `PHAROS_MODEL`, `PHAROS_KB`, `PHAROS_LOG_TEXT=1` (debug only: prints what was heard).
+Optional since v2.2 (all off or absent by default; the engine then behaves exactly as v2.1): `PHAROS_NER=path|0` (entity evidence, default `models/ner.joblib`, needs `sklearn-crfsuite`), `PHAROS_ENSEMBLE=dir` (the committee trained by `colab/07_advanced_models.ipynb`; enable only if its comparison table beats the TF-IDF member), `PHAROS_ONLINE=1` (the intent heads also change their weights from the answers; measured as no better than the retrieval memory alone, so opt-in; needs the bundle's replay memory, `python train/add_replay.py models/intent.joblib`), `PHAROS_ONLINE_RESIDUAL=1`, `PHAROS_STATE=dir` (learned state, versions, knowledge base; on Colab a folder on the mounted Drive survives a runtime reset). `GET /v1/online` and `POST /v1/online/rollback?to=N` (token required) show and undo what was learned.
 
 ## 3. What happens to the data
 

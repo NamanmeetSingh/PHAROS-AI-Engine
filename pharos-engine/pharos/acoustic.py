@@ -145,7 +145,10 @@ class SSLDetector:
     def __init__(self, ckpt, device="cpu", source=None):
         ck = torch.load(ckpt, map_location="cpu", weights_only=False)
         self.dev = device
-        self.net = SSLNet(source or ck.get("source", "facebook/wav2vec2-xls-r-300m"), pretrained=False)
+        if ck.get("kind") == "xlsr-gat":                       # XLS-R + graph-attention back-end (pharos/ssl_gat.py)
+            from .ssl_gat import SSLGraphNet
+            self.net = SSLGraphNet(source or ck.get("source", "facebook/wav2vec2-xls-r-300m"), pretrained=False)
+        else: self.net = SSLNet(source or ck.get("source", "facebook/wav2vec2-xls-r-300m"), pretrained=False)
         self.net.load_state_dict({k: v.float() for k, v in ck["state_dict"].items()}); self.net.to(device).eval()
         if device == "cuda": self.net.half()
         self.thr = float(ck.get("threshold", 0.0))
@@ -162,9 +165,9 @@ class SSLDetector:
 
 
 def load_detector(path, device="cpu"):
-    """SpoofDetector for the CNN checkpoints, SSLDetector for the XLS-R ones (decided by the checkpoint's `kind`)."""
+    """SpoofDetector for the CNN checkpoints, SSLDetector for the XLS-R ones, plain or with the graph-attention back-end (decided by the checkpoint's `kind`)."""
     kind = torch.load(path, map_location="cpu", weights_only=False).get("kind", "cnn")
-    return SSLDetector(path, device) if kind == "xlsr" else SpoofDetector(path, device)
+    return SSLDetector(path, device) if kind in ("xlsr", "xlsr-gat") else SpoofDetector(path, device)
 
 
 def selftest():
