@@ -73,9 +73,12 @@ def cross_validate(D, extra, params, n_folds=5, noise=0.08):
     return tot
 
 
-def gate(base, cand, slack=0.01):
-    """-> list of reasons to refuse. Benign calls alerted / raised to SCAM and scams caught (at all, and in time) may not get worse by more than `slack` of their total."""
+def gate(base, cand, gained=True, slack=0.01):
+    """-> list of reasons to refuse. Benign calls alerted / raised to SCAM and scams caught (at all, and in time) may not get worse by more than `slack` of their total.
+    gained=False (the candidate answers the stored feedback no better than the current model): then nothing justifies a change, and no count may be worse at all."""
     why = []
+    worse = cand["benign_warn"] > base["benign_warn"] or cand["benign_scam"] > base["benign_scam"] or cand["scam_flagged"] < base["scam_flagged"] or cand["before"] < base["before"]
+    if not gained and worse: why.append("no gain on the stored feedback to justify a worse count")
     if cand["benign_warn"] - base["benign_warn"] > slack * base["benign_total"]: why.append("more benign calls alerted")
     if cand["benign_scam"] > base["benign_scam"] + slack * base["benign_total"] / 2: why.append("more benign calls raised to SCAM")
     if base["scam_flagged"] - cand["scam_flagged"] > slack * base["scam_total"]: why.append("fewer scams flagged")
@@ -108,9 +111,10 @@ def main():
     for k in ("scam_flagged", "before", "benign_warn", "benign_scam"):
         total = {"scam_flagged": "scam_total", "before": "comp_total"}.get(k, "benign_total")
         print(f"  {k:13s} corpus only {base[k]:5d}/{base[total]}   with feedback {cand[k]:5d}/{cand[total]}")
-    why = gate(base, cand)
     corpus = Dt.train_rows(D); new = fit(corpus + extra)
-    print(f"  stored feedback answered correctly: current model {accuracy(B['model'], extra):.0%} -> candidate {accuracy(new, extra):.0%}")
+    had, has = accuracy(B["model"], extra), accuracy(new, extra)
+    print(f"  stored feedback answered correctly: current model {had:.0%} -> candidate {has:.0%}")
+    why = gate(base, cand, gained=has > had)
     if why: print("REJECTED:", "; ".join(why)); sys.exit(2)
     print("gate passed")
     if a.out:
@@ -123,7 +127,8 @@ def selftest():
     """gate logic + label conversion + reading both stores, without the corpus"""
     import tempfile
     ok = dict(scam_flagged=100, scam_total=100, benign_warn=5, benign_scam=0, benign_total=100, before=80, comp_total=100)
-    assert gate(ok, ok) == [] and gate(ok, dict(ok, benign_warn=4)) == []
+    assert gate(ok, ok) == [] and gate(ok, dict(ok, benign_warn=4)) == [] and gate(ok, dict(ok, benign_warn=6)) == []     # within the allowance when the feedback is answered better
+    assert gate(ok, ok, gained=False) == [] and gate(ok, dict(ok, benign_warn=6), gained=False)                            # no gain: not even slightly worse
     assert gate(ok, dict(ok, benign_warn=9)) and gate(ok, dict(ok, scam_flagged=90)) and gate(ok, dict(ok, benign_scam=2)) and gate(ok, dict(ok, before=70))
     with tempfile.TemporaryDirectory() as d:
         json.dump([dict(t="a b", tr="a b", r=3), dict(t="c d", tr="c d", r=0)], open(os.path.join(d, "kb_live.json"), "w"))
