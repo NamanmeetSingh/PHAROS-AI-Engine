@@ -119,7 +119,7 @@ def _run(call, ch, overlap_ms):  # blocking (ASR): runs in the threadpool so the
     with lock:  # chunks of one call are processed in order
         if call not in engine.calls: engine.start_call(call)
         v = engine.on_chunk(ch, overlap_ms)
-    print(f"[{call}#{ch.index} {ch.channel}] {v.level:5s} {v.score:.2f} asr={v.asr_ms:.0f}ms nlp={v.nlp_ms:.0f}ms" + (f" | {v.text[:90]}" if LOG_TEXT else ""), flush=True)
+    print(f"[{call}#{ch.index} {ch.channel}] {v.level:5s} {v.score:.2f} voice={v.voice:.2f} asr={v.asr_ms:.0f}ms nlp={v.nlp_ms:.0f}ms" + (f" | {v.text[:90]}" if LOG_TEXT else ""), flush=True)
     if FORCE:  # debug only: lets the phone's alert path be tested without audio (PHAROS_FORCE_LEVEL=warn|scam)
         v.level, v.score, v.reason = FORCE, 0.95, "TEST: forced by PHAROS_FORCE_LEVEL"
     return {"level": v.level, "score": round(v.score, 3), "reason": v.reason, "evidence": v.evidence, "text": v.text,

@@ -21,6 +21,7 @@ phone ── 3 s audio chunks over https ──► server.py
 | [`pharos-engine/`](pharos-engine/) | The engine: `pharos/` (modules), `server.py`, `train/`, `colab/`, `tools/`, `data-v2/` (dialogue corpus) |
 | [`pharos-engine/ENGINE.md`](pharos-engine/ENGINE.md) | Design, every measured result with its caveats, known gaps |
 | [`pharos-engine/DEPLOY.md`](pharos-engine/DEPLOY.md) | Running it for the app |
+| [`DEMO.md`](DEMO.md) | Demo-day runbook: training, starting the server, rehearsal, fallbacks |
 | [`CHANGELOG.md`](CHANGELOG.md) | What changed and why |
 | `Recordings/` | Labels, event times and transcripts of the team's role-played calls (the audio is not in git) |
 | `*.ipynb` at the top level | Early prototype notebooks, kept for history; the engine does not use them |
