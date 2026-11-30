@@ -3,34 +3,50 @@
 #    end up rejecting its own new token).
 import secrets, subprocess, sys, time, re, threading
 subprocess.run('pkill -f "uvicorn server:app"; pkill -f cloudflared; sleep 2', shell=True)
-subprocess.run([sys.executable, '-m', 'pip', '-q', 'install', 'fastapi', 'uvicorn', 'scikit-learn==1.7.0', 'scipy', 'joblib', 'requests'], check=True)
-subprocess.run([sys.executable, '-m', 'pip', '-q', 'install', 'sklearn-crfsuite'])    # the entity tagger (models/ner.joblib) needs it; without it the engine simply runs without entity evidence   # 1.7.0 = the version the intent models were saved with
+subprocess.run([sys.executable, '-m', 'pip', '-q', 'install', 'fastapi', 'uvicorn', 'scikit-learn==1.7.0', 'scipy', 'joblib', 'requests'], check=True)    # 1.7.0 = the version the intent models are saved with
+subprocess.run([sys.executable, '-m', 'pip', '-q', 'install', 'sklearn-crfsuite'])    # the entity tagger (models/ner.joblib) needs it; without it the engine simply runs without entity evidence
 import requests
 if not os.path.exists('cloudflared'):
     subprocess.run('wget -q -O cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared', shell=True, check=True)
 TOKEN = secrets.token_urlsafe(16)
 env = dict(os.environ, PHAROS_TOKEN=TOKEN, PHAROS_DEVICE='cuda', PHAROS_ASR='large-v3', PHAROS_INDIC='1')
 # Optional synthetic-voice signal. Preferred: the XLS-R detector (voice_ssl.pth from 05, saved in Drive/asvspoof) with threshold 1.3, chosen in 06 so that only 5 % of the real
-# call chunks fall below it (the notebook-05 default of 10.88 flagged 89 % of them). Fallback: the phone CNN voice_v2.pth. Put the file in /content, or mount Drive first
-# (from google.colab import drive; drive.mount('/content/drive')). Without a file the voice check is simply off.
+# call chunks fall below it (the notebook-05 default of 10.88 flagged 89 % of them). Fallback: the phone CNN voice_v2.pth. The weights live in Drive/asvspoof (or upload
+# them to /content). Drive also keeps what the engine learns. Allow the Drive pop-up; declining it only turns those two things off.
+try:
+    from google.colab import drive; drive.mount('/content/drive')
+except Exception as e: print('Drive not mounted:', type(e).__name__)
+VOICE_CHOICE = 'auto'          # 'auto' | 'xlsr' | 'cnn' | 'off'. If a genuine caller shows a high voice score on a test call, switch to 'cnn' and re-run this cell.
+import json
+find = lambda n: next((p for p in (f'/content/{n}', f'/content/drive/MyDrive/asvspoof/{n}') if os.path.exists(p)), None)
+CAL = json.load(open(find('voice_calibration.json'))) if find('voice_calibration.json') else {}     # written by notebook 09, measured on these very weights
+ssl, cnn = find('voice_ssl.pth'), find('voice_v2.pth')
 VOICE, VOICE_THR = None, None
-for p, thr in (('/content/voice_ssl.pth', 1.3), ('/content/drive/MyDrive/asvspoof/voice_ssl.pth', 1.3), ('/content/voice_v2.pth', None), ('/content/drive/MyDrive/asvspoof/voice_v2.pth', None)):
-    if os.path.exists(p): VOICE, VOICE_THR = p, thr; break
+if VOICE_CHOICE != 'off':
+    if ssl and (VOICE_CHOICE == 'xlsr' or (VOICE_CHOICE == 'auto' and (CAL.get('voice_ssl.pth') or not cnn))):
+        VOICE, VOICE_THR = ssl, CAL.get('voice_ssl.pth', {}).get('threshold')
+        if VOICE_THR is None: print('*** XLS-R voice detector is NOT calibrated (no voice_calibration.json): it may call real callers AI-generated. ***')
+    elif cnn: VOICE = cnn
 if VOICE: env['PHAROS_VOICE'] = VOICE
 if VOICE_THR is not None: env['PHAROS_VOICE_THR'] = str(VOICE_THR)
-env['PHAROS_ADAPT'] = '1'                      # learn alert sensitivity from the app's Real scam / False alarm buttons (kept on this temporary Colab disk only)
-# --- optional advanced parts (engine v2.2). Everything below is off or absent by default: the engine then behaves exactly as before.
-ONLINE_LEARNING = False        # True: the intent heads also change their WEIGHTS from the Real scam / False alarm answers. Measured on a simulated stream (ENGINE.md) it did not
-                               # improve accuracy over the retrieval memory alone and adds drift risk, so it is an opt-in experiment, not the default.
+env['PHAROS_ADAPT'] = '1'                      # learn alert sensitivity from the app's Real scam / False alarm buttons
+# --- engine v2.2 parts
+ONLINE_LEARNING = True         # the intent heads change their WEIGHTS from the Real scam / False alarm answers, inside the safeguards of pharos/online.py (pull to the offline
+                               # weights, replay, trust region, anchor-set gate, rollback). Measured on a simulated stream (ENGINE.md) at these safe settings it neither helped
+                               # nor hurt: the gain there came from the retrieval memory. Set False to freeze the weights.
 STATE = '/content/pharos_state'
-if os.path.isdir('/content/drive/MyDrive'): STATE = '/content/drive/MyDrive/pharos_state'     # Drive keeps what was learned across a Colab reset (mount Drive first)
+if os.path.isdir('/content/drive/MyDrive'): STATE = '/content/drive/MyDrive/pharos_state'     # Drive keeps what was learned across a Colab reset
 os.makedirs(STATE, exist_ok=True)
 env['PHAROS_STATE'] = STATE; env['PHAROS_FEEDBACK'] = STATE + '/feedback.json'
 if ONLINE_LEARNING: env['PHAROS_ONLINE'] = '1'
-for p in ('/content/ensemble', '/content/drive/MyDrive/pharos_models/ensemble'):          # the committee trained by notebook 07 (only enable it if 07's table says it beats the TF-IDF model)
-    if os.path.exists(p + '/ensemble.json'): env['PHAROS_ENSEMBLE'] = p; break
+USE_ENSEMBLE = False           # the committee trained by notebook 07 / 09. Set True ONLY if that notebook's table shows the stack beating the TF-IDF member.
+for p in ('/content/ensemble', '/content/drive/MyDrive/pharos_models/ensemble'):
+    if os.path.exists(p + '/ensemble.json'):
+        if USE_ENSEMBLE: env['PHAROS_ENSEMBLE'] = p
+        else: print('a trained committee is at', p, '(not used: USE_ENSEMBLE is False)')
+        break
 print('intent committee:', env.get('PHAROS_ENSEMBLE', 'off (TF-IDF model only)'), '| online weight learning:', 'ON' if ONLINE_LEARNING else 'off', '| learned state in', STATE)
-print('voice check:', VOICE or 'off')
+print('voice check:', VOICE or '*** OFF: no voice_ssl.pth / voice_v2.pth found (Drive/asvspoof or /content). The AI-voice signal will not work in this run. ***')
 srv = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'server:app', '--host', '127.0.0.1', '--port', '8765'], cwd='pharos-engine', env=env,
                        stdout=open('/content/server.log', 'w'), stderr=subprocess.STDOUT)
 

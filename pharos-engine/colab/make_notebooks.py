@@ -80,6 +80,16 @@ save("02_engine_server.ipynb", [
 # 4) Health + the last verdicts (re-run to watch calls arrive; asr= is the GPU time per chunk; the text of calls is NOT logged unless PHAROS_LOG_TEXT=1).
 !curl -s http://127.0.0.1:8765/v1/health; echo; grep -E "^\\[" /content/server.log | tail -n 8; tail -n 3 /content/server.log
 """),
+    code("""
+# 5) Watch it learn: run before and after pressing Real scam / False alarm on the phone. version = accepted weight updates; drift = how far each head has moved from the
+#    offline weights (0 = unchanged, capped at 0.5). Undo: requests.post('http://127.0.0.1:8765/v1/online/rollback?to=0', headers={'X-Pharos-Token': TOKEN})
+import json, requests
+s = requests.get('http://127.0.0.1:8765/v1/online', headers={'X-Pharos-Token': TOKEN}, timeout=10).json()
+print('learned windows:', s['learned_windows'], '| members:', s['intent_members'])
+o = s['online']
+if o: print({k: v for k, v in o.items() if k != 'drift'}); print('largest drift:', sorted(o['drift'].items(), key=lambda kv: -kv[1])[:4])
+else: print('online weight learning is off')
+"""),
     md("## Optional: replay the 10 real recordings on this GPU engine\nUpload `Recordings.zip` (`python tools/make_bundle.py --recordings`). Gives the first clean latency numbers, including the Hindi/Punjabi call `r10`.\n"
        "Stop the server cell above first if GPU memory is tight (runtime restart is fine)."),
     code("""
@@ -235,16 +245,7 @@ files.download('/content/voice_ssl_scores.json')
 
 print("wrote", [f for f in os.listdir(here) if f.endswith('.ipynb')])
 
-save("07_advanced_models.ipynb", [
-    md("# PHAROS advanced intent models (GPU)\n"
-       "Trains the committee members that are too heavy for a laptop and tests whether the committee beats the TF-IDF model on the SAME grouped cross-validation.\n\n"
-       "1. TF-IDF + rules + retrieval (the shipped model): out-of-fold predictions (CPU, a few minutes)\n"
-       "2. dense member: BGE-m3 embeddings -> linear probe + nearest-known-scam retrieval + zero-shot tactic prototypes\n"
-       "3. MuRIL fine-tuned as the intent model (about 40 minutes on a T4); XLM-R is optional\n"
-       "4. `train_ensemble.py`: stacked meta-learner, call-level comparison, ablations.\n\n"
-       "**Enable the committee in notebook 02 only if its table beats the TF-IDF member**: a weak member can make false alarms worse (a deliberately weak stand-in did, see ENGINE.md).\n\n"
-       "Upload `pharos-engine.zip` (python tools/make_bundle.py --with-model)."),
-    SETUP,
+ADV = [   # the advanced intent models: shared by notebooks 07 and 09
     code("""
 !pip -q install transformers sentencepiece scikit-learn==1.7.0 scipy joblib sklearn-crfsuite
 !cd pharos-engine && python train/train_intent.py --no-mirrors --extra data-v2/asr_roundtrip.jsonl --dump-oof cache/oof_tfidf.pkl 2>&1 | tail -25
@@ -269,4 +270,110 @@ from google.colab import drive; drive.mount('/content/drive')
 !mkdir -p /content/drive/MyDrive/pharos_models && cp -r pharos-engine/models/ensemble /content/drive/MyDrive/pharos_models/ && cp pharos-engine/cache/oof_*.pkl /content/drive/MyDrive/pharos_models/
 !ls -la /content/drive/MyDrive/pharos_models
 """),
-])
+]
+
+save("07_advanced_models.ipynb", [
+    md("# PHAROS advanced intent models (GPU)\n"
+       "Trains the committee members that are too heavy for a laptop and tests whether the committee beats the TF-IDF model on the SAME grouped cross-validation.\n\n"
+       "1. TF-IDF + rules + retrieval (the shipped model): out-of-fold predictions (CPU, a few minutes)\n"
+       "2. dense member: BGE-m3 embeddings -> linear probe + nearest-known-scam retrieval + zero-shot tactic prototypes\n"
+       "3. MuRIL fine-tuned as the intent model (about 40 minutes on a T4); XLM-R is optional\n"
+       "4. `train_ensemble.py`: stacked meta-learner, call-level comparison, ablations.\n\n"
+       "**Enable the committee in notebook 02 only if its table beats the TF-IDF member**: a weak member can make false alarms worse (a deliberately weak stand-in did, see ENGINE.md).\n\n"
+       "Upload `pharos-engine.zip` (python tools/make_bundle.py --with-model)."),
+    SETUP,
+] + ADV)
+
+# ------------------------------------------------------------------ 09: one click, voice detector + advanced intent models, no archives needed on Drive
+VOICE = [
+    md("## Voice detector 1/5: Drive first (accept the pop-up now; everything is saved there as soon as it is trained)"),
+    code("""
+from google.colab import drive
+import os
+drive.mount('/content/drive')
+D = '/content/drive/MyDrive/asvspoof'; os.makedirs(D, exist_ok=True)
+if os.path.exists(D + '/voice_calibration.json'): os.remove(D + '/voice_calibration.json')    # a threshold only fits the weights it was measured on
+"""),
+    code("""
+# ffmpeg WITH the phone-codec encoders (AMR-NB/WB, GSM, Opus)
+!apt-get update -qq && apt-get install -y -qq ffmpeg libavcodec-extra > /dev/null
+!ffmpeg -hide_banner -encoders 2>/dev/null | grep -E "amr|gsm|opus"
+!pip -q install transformers scipy scikit-learn==1.7.0 pyarrow soundfile huggingface_hub
+"""),
+    md("## 2/5: data. ASVspoof 2019 LA train + dev (3.2 GB) from the Hugging Face mirror `Bisher/ASVspoof_2019_LA`, onto this runtime's temporary disk only"),
+    code("""
+import sys, json, gc, shutil, numpy as np
+sys.path[:0] = ['pharos-engine', 'pharos-engine/tools']
+import voice_clone as vc
+from huggingface_hub import hf_hub_download
+pq_file = lambda n: hf_hub_download('Bisher/ASVspoof_2019_LA', f'data/{n}-00000-of-00001.parquet', repo_type='dataset', local_dir='/content/asv_hf')
+tr = vc.asv2019_parquet(pq_file('train'), n_spoof=5000)                   # all bona fide + 5,000 spoof, as in notebook 05
+a_b, _ = vc.prep([i for i in tr if i[1] == 1]); a_s, _ = vc.prep([i for i in tr if i[1] == 0])
+dv = vc.asv2019_parquet(pq_file('validation'), n_bona=600, n_spoof=600)
+dev_arr, keep = vc.prep(dv); dev_lab = [dv[i][1] for i in keep]
+del tr, dv; gc.collect(); shutil.rmtree('/content/asv_hf', ignore_errors=True)
+fl = {l: vc.fleurs(l, 'dev', 250) for l in ('en_us', 'hi_in', 'pa_in')}
+bona = a_b + sum([vc.prep([p for p, _ in v])[0] for v in fl.values()], [])
+dl = [json.loads(l) for l in open('pharos-engine/data-v2/dialogues.jsonl', encoding='utf-8')]
+say = lambda lang: [t['text'] for d in dl if d['language'] == lang for t in d['turns'] if t['spk'] == 'remote'][:150]
+spoof = list(a_s)
+for lang, code_, ours in (('en_us', 'eng', 'en'), ('hi_in', 'hin', 'hi'), ('pa_in', 'pan', 'pa')):
+    spoof += vc.mms_tts(code_, [t for _, t in fl[lang]] + say(ours))
+bona_all, spoof_all = bona + vc.through_phone(bona), spoof + vc.through_phone(spoof)
+bona_all = [x for x in bona_all if len(x) >= 16000]; spoof_all = [x for x in spoof_all if len(x) >= 16000]
+coded = vc.through_phone(dev_arr, seed=7)
+dev_bona = [x for x, l in zip(coded, dev_lab) if l == 1]; dev_spoof = [x for x, l in zip(coded, dev_lab) if l == 0]
+print('training on', len(bona_all), 'bona fide and', len(spoof_all), 'spoof clips; codec dev', len(dev_bona), '/', len(dev_spoof))
+"""),
+    md("## 3/5: the small phone CNN (about 15 min). Saved to Drive as soon as it finishes, so a voice check exists even if the session ends later"),
+    code("""
+vc.train(bona_all, spoof_all, dev_bona, dev_spoof, '/content/voice_v2.pth', epochs=12)
+shutil.copy('/content/voice_v2.pth', D + '/voice_v2.pth'); print('saved to Drive: voice_v2.pth')
+"""),
+    md("## 4/5: XLS-R 300M fine-tune (about 60 min)"),
+    code("""
+vc.train_ssl(bona_all, spoof_all, dev_bona[:300], dev_spoof[:300], '/content/voice_ssl.pth', steps=4000)
+shutil.copy('/content/voice_ssl.pth', D + '/voice_ssl.pth'); print('saved to Drive: voice_ssl.pth')
+"""),
+    md("## 5/5: calibrate on speech neither detector has seen\nFLEURS **test** speakers and texts, through a phone codec. The XLS-R threshold is set so that 1 % of the real clips are called fake. "
+       "This is a simulated telephone channel: the first genuine live call is the real check (the old model scored real handset audio lower than benchmark audio)."),
+    code("""
+test = {l: vc.fleurs(l, 'test', 100) for l in ('en_us', 'hi_in', 'pa_in')}
+real = vc.through_phone(sum([vc.prep([p for p, _ in v])[0] for v in test.values()], []), seed=11)
+fake = []
+for lang, code_ in (('en_us', 'eng'), ('hi_in', 'hin'), ('pa_in', 'pan')): fake += vc.mms_tts(code_, [t for _, t in test[lang]][:60])
+fake = vc.through_phone(fake, seed=12)
+cal = {}
+for name in ('voice_v2.pth', 'voice_ssl.pth'):
+    det = vc.load_detector(f'/content/{name}', 'cuda')
+    sr, sf_ = vc.score_all(det, real), vc.score_all(det, fake); sr, sf_ = sr[~np.isnan(sr)], sf_[~np.isnan(sf_)]
+    if hasattr(det, 'thr'): det.thr = float(min(det.thr, np.percentile(sr, 1)))
+    cal[name] = dict(threshold=getattr(det, 'thr', None), real_called_fake=round(float(np.mean([det.p_spoof(x) > 0.5 for x in sr])), 3),
+                     fake_caught=round(float(np.mean([det.p_spoof(x) > 0.5 for x in sf_])), 3), n_real=int(len(sr)), n_fake=int(len(sf_)))
+    del det
+json.dump(cal, open(D + '/voice_calibration.json', 'w'), indent=1); print(json.dumps(cal, indent=1))
+"""),
+    code("""
+# optional demo prop: a SYNTHETIC caller (MMS-TTS). Play it from another device into a call to the demo phone to show the AI-voice signal. It is one of the generators the
+# detectors trained on, so it is the easy case, and say so if you show it.
+from scipy.io import wavfile
+tts = vc.MMS('eng')
+lines = ['Hello, I am calling from your bank security department.', 'We have noticed an unusual transaction on your account just now.',
+         'To stop it, please tell me the one time password we sent to your phone.', 'You must do this immediately or your account will be blocked.',
+         'Do not disconnect the call and do not tell anyone about this.']
+clips = [c for c in (tts.say(t, strip=False) for t in lines) if c is not None]
+wavfile.write('/content/demo_ai_caller.wav', 16000, np.concatenate([np.r_[c, np.zeros(8000, np.int16)] for c in clips]).astype(np.int16))
+shutil.copy('/content/demo_ai_caller.wav', D + '/demo_ai_caller.wav')
+from google.colab import files
+files.download('/content/demo_ai_caller.wav')
+"""),
+]
+save("09_train_all.ipynb", [
+    md("# PHAROS: train everything that needs a GPU, in one run\n"
+       "Runtime > Change runtime type > **T4 GPU**, then **Runtime > Run all**. You are asked for two things right at the start: upload `pharos-engine.zip` and allow Google Drive. "
+       "Keep the tab open. Roughly 2.5 to 3.5 hours; each result is saved to Drive as soon as it exists, in order of importance:\n\n"
+       "1. `Drive/asvspoof/voice_v2.pth` (phone CNN)\n2. `Drive/asvspoof/voice_ssl.pth` + `voice_calibration.json` (XLS-R). **Notebook 02 picks these up by itself.**\n"
+       "3. `Drive/pharos_models/ensemble` (MuRIL + BGE-m3 + TF-IDF committee). Used only if you set `USE_ENSEMBLE = True` in notebook 02, and only worth it if the table printed here beats TF-IDF.\n\n"
+       "No ASVspoof files need to be on your Drive or your laptop."),
+    SETUP,
+] + VOICE + [md("# Advanced intent models (as notebook 07)")] + ADV)

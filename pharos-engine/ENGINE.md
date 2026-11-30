@@ -72,7 +72,9 @@ What this says, without spin:
 * Caveat that inflates the memory's gain: the corpus renders one story several ways (written, ASR-style, translated), and a stream contains several renderings of the same story, so "the same script came back" is common. Real scam scripts do recur, but not this often. The result is an upper bound for the memory and says nothing about new scripts.
 * Hyper-parameters (pull 2.0, 12 replayed windows per answer, trust radius 0.5) come from fold 0 only.
 
-So the shipped engine keeps the memory (always on when feedback is on) and offers the weight learning as an opt-in with its state, versions and rollback (`GET /v1/online`, `POST /v1/online/rollback?to=N`, `PHAROS_ONLINE=1`, state in `PHAROS_STATE`). `train/retrain_from_feedback.py` (offline refit of the vocabularies and encoders from the stored, digit-scrubbed feedback windows, with the cross-validation gate of `train_ensemble.py`) is not written.
+So the memory is always on when feedback is on, and weight learning is a switch with its state, versions and rollback (`GET /v1/online`, `POST /v1/online/rollback?to=N`, state in `PHAROS_STATE`). `server.py` leaves it off unless `PHAROS_ONLINE=1`; the Colab demo notebook (`02`) turns it on (`ONLINE_LEARNING = True`) so that the weights do change from the answers during use, inside the safeguards above, which at the default settings neither helped nor hurt on this stream.
+
+**The offline half: `train/retrain_from_feedback.py`.** Online updates work over a fixed vocabulary, so a word that only appears in a new scam script can never get a weight. This script refits the whole TF-IDF model (vocabulary, retrieval base, heads) on the corpus plus the stored, digit-scrubbed feedback windows, runs grouped cross-validation with and without those windows on the same folds, and replaces the model only if benign alerts and caught scams are no worse (the previous file is kept as `.bak-<time>`). Tactics a confirmed scam did not vouch for are filled by the current model's prediction (self-training). Its gate can reject harm; it cannot prove a gain, because a feedback window may resemble a corpus dialogue. It refits the TF-IDF member only; the transformer and dense members are retrained with notebook 07.
 
 ### Two platform bugs found on the way (CPU only; a GPU is not affected)
 With torch 2.4.0+cpu on the development PC, PyTorch's fused attention returned NaN for a padded batch whenever several threads were used (reproduced with MuRIL), and WavLM returned NaN or crashed with more than one thread. The code forces eager attention on CPU and runs WavLM on one thread there.
@@ -89,6 +91,8 @@ Whisper writes phone Hindi/Punjabi in Urdu script about as often as in Devanagar
 On a laptop CPU Whisper-small needs about 5 s per 5 s chunk (it always encodes a padded 30 s window), so real time needs the GPU server.
 
 ## Voice-clone detector (T4, 2019 dev, 2021 LA eval = unseen attacks on real telephony codecs, FLEURS real speech, MMS-TTS and Bark fakes)
+
+> **These numbers belong to the October 2026 weights, which are no longer available** (they were never stored in git). Weights retrained with `colab/09_train_all.ipynb` follow the same recipe and data, with the ASVspoof 2019 train and dev splits read from a Hugging Face mirror, but they are different weights: do not quote the tables below for them. `09` calibrates on FLEURS test speech through a simulated phone codec (it has no real call recordings and does not run the 2021 evaluation).
 
 | | old Model 2A | phone-trained CNN | fine-tuned XLS-R 300M |
 |---|---|---|---|

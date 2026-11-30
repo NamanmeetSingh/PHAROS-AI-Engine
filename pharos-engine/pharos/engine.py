@@ -50,6 +50,12 @@ class Verdict:
     unc: float = 0.0        # spread of the intent committee's risk logits on the strongest window (0 with a single model)
 
 
+def cap_evidence(evid, ents, limit=6):
+    """at most `limit` lines; what the caller named ("mentions: ...", explanation only) keeps its place however many keyword hits came before it"""
+    named = ["mentions: " + ", ".join(f"{t} ({_ENT_WORD[k]})" for t, k in list(ents.values())[:3])] if ents else []
+    return list(dict.fromkeys(evid))[:limit - len(named)] + named
+
+
 class Engine:
     def __init__(self, asr, model_path=None, acoustic=None, policy=None, vad=True, kb_path=None, ensemble_dir=None, online_dir=None, ner=None, device=None, residual=False):
         self.asr, self.acoustic, self.policy = asr, acoustic, policy   # policy: pharos.feedback.Policy (optional threshold personalisation)
@@ -178,12 +184,9 @@ class Engine:
         if ch.channel != "local": urg, urg_why = st["urg"].update(ch.pcm)   # phase 2a: pressure in the caller's delivery, vs their own baseline
         level, score, why = st["fusion"].update(p2, p3, pi, comp, voice)
         if level != "safe" and urg_why: evid.append(urg_why)              # explains an alert; it does not raise one (no validation data yet)
-        if level != "safe" and st["ents"]:
-            ments = [f"{t} ({_ENT_WORD[k]})" for t, k in list(st["ents"].values())[:3]]
-            evid.append("mentions: " + ", ".join(ments))                  # entity evidence (explanation only)
         if self.model is not None and level != "safe" and best[0] >= 0.5 and (kp := self.scorer.key_phrase(best[1])):
             evid.insert(0, f'based on: "{kp}"')                                # explainability: the words the score leans on (occlusion)
-        evid = list(dict.fromkeys(sorted(evid, key=lambda e: e.startswith("sounds like"))))[:6]
+        evid = cap_evidence(sorted(evid, key=lambda e: e.startswith("sounds like")), st["ents"] if level != "safe" else {})
         if best[1]: st["wins"].append((best[1], best[2], best[0]))        # (normalised window, raw window, P(risk>=2)): what a later user answer teaches from
         st["last"] = (level, score, "; ".join(why), evid, voice, urg)
         nlp_ms = (time.perf_counter() - t1) * 1000
@@ -213,6 +216,9 @@ class Engine:
 
 
 def selftest():
+    many = [f"hit {i}" for i in range(9)] + ["hit 0"]
+    assert cap_evidence(many, {}) == [f"hit {i}" for i in range(6)]
+    assert cap_evidence(many, {"anydesk": ("AnyDesk", "TOOL")}) == [f"hit {i}" for i in range(5)] + ["mentions: AnyDesk (app)"]
     """No audio, no GPU: a scripted ASR drives the engine. Checks the verdict, the explanation, the VAD prune and the feedback -> knowledge-base loop."""
     import tempfile
     mp = os.path.join(os.path.dirname(__file__), "..", "models", "intent.joblib")

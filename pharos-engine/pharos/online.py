@@ -18,7 +18,7 @@ Safeguards, because a single user can be wrong, malicious or unlucky and a strea
   * rate limit, versioning and rollback: each accepted update is a numbered snapshot, kept on disk, restorable with rollback().
 
 What is NOT updated online: the TF-IDF vocabularies and the transformer encoders (a new word cannot enter a fixed vocabulary; fine-tuning an encoder on a
-handful of calls is unstable). `train/retrain_from_feedback.py` is the offline path for those (it consumes the stored, digit-scrubbed feedback windows).
+handful of calls is unstable). `train/retrain_from_feedback.py` is the offline path for the vocabulary (it consumes the stored, digit-scrubbed feedback windows); encoders are retrained with notebook 07.
 Evaluation: `train/simulate_online.py` (prequential test-then-train stream against a frozen model, with label noise)."""
 import hashlib, json, os, random, re, threading, time
 from dataclasses import dataclass, field, asdict

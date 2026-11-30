@@ -56,6 +56,22 @@ def asv2019(root, split, n=None, seed=0):
     return items[:n] if n else items
 
 
+def asv2019_parquet(path, n_bona=None, n_spoof=None, seed=0):
+    """The same list as asv2019(), read from a parquet split of the Hugging Face mirror Bisher/ASVspoof_2019_LA (columns audio, system_id, key; key 0 = bona fide),
+    for when the official archives are not on Drive. The 'path' of an item is the FLAC bytes as a file object, which load_audio() reads like a path."""
+    import io
+    import pyarrow.parquet as pq
+    t = pq.read_table(path, columns=["audio", "system_id", "key"])
+    keys = t.column("key").to_pylist()
+    pick = []
+    for want, n in ((0, n_bona), (1, n_spoof)):
+        idx = [i for i, k in enumerate(keys) if k == want]
+        random.Random(seed).shuffle(idx); pick += idx[:n] if n else idx
+    random.Random(seed).shuffle(pick)
+    sub = t.take(pick).to_pylist()
+    return [(io.BytesIO(r["audio"]["bytes"]), int(r["key"] == 0), r["system_id"]) for r in sub]
+
+
 def asv2021(eval_dir, keys_dir, n=20000, seed=0):
     """-> [(path, label, attack, codec)] from the 2021 LA eval trial metadata (subset 'eval' only)."""
     meta = find(keys_dir, "trial_metadata.txt")
