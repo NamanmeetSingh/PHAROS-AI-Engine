@@ -11,6 +11,16 @@
 
 If the session dies part-way, whatever was already copied to Drive is kept; notebook `02` uses what it finds.
 
+## Phone checklist (the day before)
+
+| Check | Why |
+|---|---|
+| A SIM is inserted and shows a network | The app can only be signed into with the SIM's number ("No SIM card found" otherwise), and a cellular demo call needs it |
+| Sign in to the app yourself and see the home screen | The dashboard, with the full alert text, is behind sign-in |
+| **Settings > Notifications > Notification pop-up style > Detailed** | With Samsung's *Brief* style an alert is a small pill that slides in and disappears; an audience will not read it |
+| **Preferences > Keep chunks on disk (debug)** is off | On, it saves the audio of every call, including real ones, on the phone |
+| Do Not Disturb off; ring/vibrate on if you want the alert to be felt | |
+
 ## B. Start the engine (30 to 45 minutes before the panel)
 
 1. Upload `colab/02_engine_server.ipynb`, choose **T4 GPU**, **Run all**. Upload the zip, log in to Hugging Face (accept the IndicConformer terms once), allow Drive.
@@ -46,7 +56,11 @@ Never use real account details, a real OTP or a real card number on a demo call.
 4. Press **Real scam**, then show cell 5 (weights changed), and that `rollback?to=0` restores them.
 5. Optional, only if it worked in rehearsal: play `demo_ai_caller.wav` from another device into a call. Say that this voice comes from a generator the detector trained on, so it is the easy case.
 
-## E. If something goes wrong
+## E. No second caller: demonstrate with a recording
+
+Play a call recording through the phone's own speaker and let the app capture it with the microphone. Media volume 5 of 15 was loud enough in a quiet room. Start capture from the dashboard (or Developer tools), then play the file. If the original recordings are not available, a re-voiced version made from `Recordings/transcripts/` works for showing the pipeline, but **say that it is synthetic speech**: one text-to-speech voice, no telephone channel.
+
+## F. If something goes wrong
 
 | Problem | Do |
 |---|---|
@@ -56,7 +70,7 @@ Never use real account details, a real OTP or a real card number on a demo call.
 | No alert on the scam call | Speak the whole script at normal pace; check the engine card shows the words it heard |
 | Phone shows `unauthorized` in `adb` | Developer options > Revoke USB debugging authorisations, toggle USB debugging, replug, tap Allow. The live demo itself does not need `adb` |
 
-## F. What to say honestly if asked
+## G. What to say honestly if asked
 
 - The training dialogues are synthetic, by one author; Hindi and Punjabi were AI-assisted and not reviewed by a native speaker.
 - There are only ten real recordings, all role-played.
