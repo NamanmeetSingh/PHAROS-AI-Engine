@@ -2,6 +2,8 @@
 
 ## A. Train the GPU models (once, the day before; about 2.5 to 3.5 hours, mostly unattended)
 
+**Status, 1 December:** the voice part has been run (both weight files and `voice_calibration.json` are in `Drive/asvspoof`; do not repeat it). The intent-committee part crashed at its first step in that run (a missing folder, now fixed), so no comparison table exists yet and the committee stays **off**. To get it, run only `pharos-engine/colab/07_advanced_models.ipynb` with the current `pharos-engine.zip` (about an hour on a T4). It is optional: the demo works without it.
+
 1. On the laptop (already done if `pharos-engine.zip` exists and is current): `cd pharos-engine` then `python tools/make_bundle.py --with-model`.
 2. In [Colab](https://colab.research.google.com): **File > Upload notebook** > `pharos-engine/colab/09_train_all.ipynb`.
 3. **Runtime > Change runtime type > T4 GPU**, then **Runtime > Run all**.

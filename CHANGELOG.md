@@ -16,6 +16,9 @@ Numbers and caveats for everything below are in [`pharos-engine/ENGINE.md`](phar
 | Demo notebook `02`: the committee is used only with `USE_ENSEMBLE = True` | It used to switch on whenever a trained committee was on Drive, even one that scored worse |
 | Alerts: `mentions: ...` keeps its place among the six evidence lines | When many keyword hits arrived, the line naming the app or organisation was cut off |
 | Top-level `README.md` and this changelog (new) | The repository had no entry point |
+| Voice weights retrained with `09` (CNN and fine-tuned XLS-R) and calibrated | Replaces the lost weights. The XLS-R threshold is set on unseen real speech through a simulated phone channel; caveats in `ENGINE.md` |
+| `train/train_intent.py --dump-oof` creates its folder; notebooks `07`/`09` stop at a failed step, copy each finished step to Drive and resume | In the first run of `09` the TF-IDF step stopped on a missing `cache/` folder, `\| tail` hid the failure, the notebook ran on, and it ended with no combined table and no saved text models |
+| BGE-m3 measured on a T4; the committee stays off | Alone it scores below the shipped model (AUC 0.874 against 0.923, five-split mean). No combined table exists yet |
 
 ## v2.2 (October 2026): the advanced models of the original design, added beside the shipped ones
 
@@ -25,8 +28,8 @@ Numbers and caveats for everything below are in [`pharos-engine/ENGINE.md`](phar
 |---|---|---|---|
 | CRF + fuzzy gazetteer entity tagger (`pharos/entities.py`) | Alerts should name what was mentioned (app, organisation, amount, document) | F1 0.646 on the 281 annotated entities, against 0.344 for the name list alone | Yes, as evidence text, when `models/ner.joblib` exists |
 | Online weight learning (`pharos/online.py`) | Weights should change from the user's answers | Safe, but no measurable gain over the retrieval memory alone. Without its safeguards, 20 % wrong answers cut scams reaching SCAM from 76 % to 44 % | Demo notebook: on. Server default: off |
-| MuRIL / XLM-R multi-task classifier (`pharos/transformer_intent.py`) | Native-script Hindi and Punjabi, meaning beyond n-grams | **Not yet measured**: needs a GPU (notebook `07`) | No |
-| Dense retrieval, linear probe, zero-shot tactic prototypes (`pharos/dense.py`, `prototypes.py`) | Similarity by meaning, and a signal that needs no labels | **Not yet measured** on a real encoder (notebook `07`) | No |
+| MuRIL / XLM-R multi-task classifier (`pharos/transformer_intent.py`) | Native-script Hindi and Punjabi, meaning beyond n-grams | Not measured in October (needs a GPU). 1 December: fine-tuned on a T4, no like-for-like comparison yet | No |
+| Dense retrieval, linear probe, zero-shot tactic prototypes (`pharos/dense.py`, `prototypes.py`) | Similarity by meaning, and a signal that needs no labels | Not measured in October. 1 December: BGE-m3 alone is below the shipped model | No |
 | Stacked committee with disagreement as uncertainty (`pharos/ensemble.py`) | Use all members instead of picking one | Pipeline verified; a deliberately weak stand-in member did not improve it. Enable only if notebook `07`'s table beats TF-IDF | No (`PHAROS_ENSEMBLE`) |
 | WavLM speaker tracking (`pharos/speaker.py`) | Speaker separation and voice-handoff detection on mixed audio | 0.757 after the whole call, 0.565 online, against 0.704 for the existing labeller; handoff detection unreliable | No |
 | eGeMAPS urgency (`pharos/egemaps.py`) | Standard acoustic feature set for pressure in the voice | Did not separate 7 scam from 3 genuine calls (AUC 0.33-0.48) | No |

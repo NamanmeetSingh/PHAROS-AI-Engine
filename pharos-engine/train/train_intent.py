@@ -105,6 +105,7 @@ def main():
         import pickle
         meta = {d["id"]: {k: d[k] for k in ("label", "family", "language", "first_risk_turn", "compromise_turn", "asr_stream") if k in d} for d in D}
         slim = {k: [{f: r[f] for f in ("k", "f", "risk", "ints", "comp", "p2", "p3", "pi")} for r in rs] for k, rs in oof.items()}
+        os.makedirs(os.path.dirname(os.path.abspath(a.dump_oof)), exist_ok=True)   # the Colab upload has no cache/ folder
         pickle.dump((slim, meta), open(a.dump_oof, "wb"))
     for view, cond in VIEWS:
         key = f"{view}/{cond}"

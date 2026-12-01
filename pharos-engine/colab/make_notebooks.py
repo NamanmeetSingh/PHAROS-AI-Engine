@@ -246,29 +246,56 @@ files.download('/content/voice_ssl_scores.json')
 print("wrote", [f for f in os.listdir(here) if f.endswith('.ipynb')])
 
 ADV = [   # the advanced intent models: shared by notebooks 07 and 09
+    md("## Drive first (accept the pop-up now), then a step runner that STOPS on a failure and saves every result as soon as it exists"),
     code("""
+from google.colab import drive
+import os, shutil, subprocess
+drive.mount('/content/drive')
+KEEP = '/content/drive/MyDrive/pharos_models'; os.makedirs(KEEP + '/logs', exist_ok=True)
 !pip -q install transformers sentencepiece scikit-learn==1.7.0 scipy joblib sklearn-crfsuite
-!cd pharos-engine && python train/train_intent.py --no-mirrors --extra data-v2/asr_roundtrip.jsonl --dump-oof cache/oof_tfidf.pkl 2>&1 | tail -25
+
+
+def copy(a, b):
+    os.makedirs(os.path.dirname(b), exist_ok=True)
+    if os.path.isdir(a): shutil.copytree(a, b, dirs_exist_ok=True)
+    else: shutil.copy(a, b)
+
+
+def step(name, cmd, makes, reuse=True):
+    # Runs one training command inside pharos-engine. `makes` = what it must produce; each is copied to Drive/pharos_models/work at once. If all are there from an earlier
+    # run (e.g. the session died), they are restored and the step is skipped. A failure raises, so Run all stops here (a `!python ... | tail` line would carry on).
+    saved = [KEEP + '/work/' + m for m in makes]
+    if reuse and all(os.path.exists(x) for x in saved):
+        for x, m in zip(saved, makes): copy(x, 'pharos-engine/' + m)
+        print(name, ': restored from an earlier run on Drive (delete Drive/pharos_models/work to train again)'); return
+    with open(f'{KEEP}/logs/{name}.txt', 'w') as log:
+        p = subprocess.Popen(cmd, shell=True, cwd='pharos-engine', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ, PYTHONUNBUFFERED='1'))
+        for line in p.stdout: print(line, end=''); log.write(line); log.flush()
+    if p.wait() or not all(os.path.exists('pharos-engine/' + m) for m in makes): raise RuntimeError(f'STEP FAILED: {name}. Read the lines above; nothing after this ran.')
+    for x, m in zip(saved, makes): copy('pharos-engine/' + m, x)
+    print(name, ': done and saved to Drive')
 """),
-    md("## Dense member (BGE-m3, the design's multilingual encoder)"),
+    md("## 1/4: TF-IDF member (the shipped model), cross-validated (a few minutes)"),
     code("""
-!cd pharos-engine && python train/oof_dense.py --preset bge-m3 --oof cache/oof_dense_bge.pkl --final models/dense.joblib 2>&1 | tail -30
+step('1_tfidf', 'python train/train_intent.py --no-mirrors --extra data-v2/asr_roundtrip.jsonl --dump-oof cache/oof_tfidf.pkl', ['cache/oof_tfidf.pkl'])
+"""),
+    md("## 2/4: dense member (BGE-m3, the design's multilingual encoder; about 15 minutes)"),
+    code("""
+step('2_dense_bge', 'python train/oof_dense.py --preset bge-m3 --oof cache/oof_dense_bge.pkl --final models/dense.joblib', ['cache/oof_dense_bge.pkl', 'models/dense.joblib'])
 # ablations of the three signals (optional, about as long each): add --no-probe / --no-knn / --no-zs and a different --oof name
 """),
-    md("## MuRIL fine-tuned as the intent model (multi-task: risk >= 2, risk == 3, seven tactics)\nOptional second transformer: `--model FacebookAI/xlm-roberta-base --oof cache/oof_xlmr.pkl --final models/xlmr`."),
+    md("## 3/4: MuRIL fine-tuned as the intent model (multi-task: risk >= 2, risk == 3, seven tactics; about 35 minutes)\nOptional second transformer: `--model FacebookAI/xlm-roberta-base --oof cache/oof_xlmr.pkl --final models/xlmr`."),
     code("""
-!cd pharos-engine && python train/train_transformer_intent.py --model google/muril-base-cased --epochs 3 --bs 16 --oof cache/oof_muril.pkl --final models/muril 2>&1 | tail -40
+step('3_muril', 'python train/train_transformer_intent.py --model google/muril-base-cased --epochs 3 --bs 16 --oof cache/oof_muril.pkl --final models/muril', ['cache/oof_muril.pkl', 'models/muril'])
 """),
-    md("## Stack and compare\nRead the table: a member earns its place if the STACK row beats the TF-IDF row on benign warnings / SCAM at equal scam recall; the 'stack minus X' rows show who matters."),
+    md("## 4/4: stack and compare\nRead the table: a member earns its place if the STACK row beats the `member: tfidf` row on benign warnings / SCAM at equal or better scam recall; the 'stack minus X' rows show who matters."),
     code("""
-!cd pharos-engine && python train/train_ensemble.py --oof tfidf=cache/oof_tfidf.pkl dense=cache/oof_dense_bge.pkl muril=cache/oof_muril.pkl \\
-    --save models/ensemble --final-tfidf models/intent.joblib --final-dense models/dense.joblib --final-transformer muril=models/muril 2>&1 | tail -30
-"""),
-    code("""
-# keep the results: mount Drive, copy the committee (notebook 02 looks for /content/drive/MyDrive/pharos_models/ensemble) and the out-of-fold files
-from google.colab import drive; drive.mount('/content/drive')
-!mkdir -p /content/drive/MyDrive/pharos_models && cp -r pharos-engine/models/ensemble /content/drive/MyDrive/pharos_models/ && cp pharos-engine/cache/oof_*.pkl /content/drive/MyDrive/pharos_models/
-!ls -la /content/drive/MyDrive/pharos_models
+step('4_committee_table', 'python train/train_ensemble.py --oof tfidf=cache/oof_tfidf.pkl dense=cache/oof_dense_bge.pkl muril=cache/oof_muril.pkl '
+     '--save models/ensemble --final-tfidf models/intent.joblib --final-dense models/dense.joblib --final-transformer muril=models/muril', ['models/ensemble'], reuse=False)
+copy('pharos-engine/models/ensemble', KEEP + '/ensemble')          # where notebook 02 looks for the committee
+print('The table above is also saved as Drive/pharos_models/logs/4_committee_table.txt. Send that file back before turning the committee on.')
+from google.colab import files
+files.download(KEEP + '/logs/4_committee_table.txt')
 """),
 ]
 
@@ -277,9 +304,10 @@ save("07_advanced_models.ipynb", [
        "Trains the committee members that are too heavy for a laptop and tests whether the committee beats the TF-IDF model on the SAME grouped cross-validation.\n\n"
        "1. TF-IDF + rules + retrieval (the shipped model): out-of-fold predictions (CPU, a few minutes)\n"
        "2. dense member: BGE-m3 embeddings -> linear probe + nearest-known-scam retrieval + zero-shot tactic prototypes\n"
-       "3. MuRIL fine-tuned as the intent model (about 40 minutes on a T4); XLM-R is optional\n"
+       "3. MuRIL fine-tuned as the intent model (about 35 minutes on a T4); XLM-R is optional\n"
        "4. `train_ensemble.py`: stacked meta-learner, call-level comparison, ablations.\n\n"
        "**Enable the committee in notebook 02 only if its table beats the TF-IDF member**: a weak member can make false alarms worse (a deliberately weak stand-in did, see ENGINE.md).\n\n"
+       "**Runtime > Run all**, about an hour on a T4. A failed step stops the run and says so; running again skips the finished steps.\n\n"
        "Upload `pharos-engine.zip` (python tools/make_bundle.py --with-model)."),
     SETUP,
 ] + ADV)
