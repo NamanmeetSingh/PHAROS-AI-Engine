@@ -34,6 +34,8 @@ If the session dies part-way, whatever was already copied to Drive is kept; note
 
 Tell the person on the other end that the call is being analysed by a research prototype, and get their agreement.
 
+With two phones: the caller phone (A23) dials the demo phone (M33). Neither needs a USB cable; the M33 only needs internet (Wi-Fi or mobile data) to reach the engine. As of 1 December this exact call path has not been verified with the current build, so make the first rehearsal early.
+
 1. **Harmless call, 1 to 2 minutes**, ordinary talk. Expected: no alert. Then run notebook cell 4 and look at `voice=` in the log lines for your caller.
    - If `voice=` stays low (under about 0.3): fine.
    - If a real person scores above 0.5: set `VOICE_CHOICE = 'cnn'` in cell 3 and run it again (new address, re-enter it on the phone). If still high, use `'off'`.
@@ -67,7 +69,7 @@ Play a call recording through the phone's own speaker and let the app capture it
 | "PHAROS is not checking this call" / engine unreachable | Check the Colab tab. Re-run cell 3, enter the new address and token on the phone |
 | Colab gives no GPU | Wait and retry, or another Google account. A laptop CPU cannot keep up with a live call: show the rehearsal recording |
 | Alerts on a harmless call | Press **False alarm**. If the reason was the voice, see C1 |
-| No alert on the scam call | Speak the whole script at normal pace; check the engine card shows the words it heard |
+| No alert on the scam call | In rehearsal: speak the whole script at normal pace and check the engine card shows the words it heard. In front of the panel: say it was missed, show what the engine heard, and show the recording of your successful rehearsal, **introduced as a recording**. Do not expect **It was a scam** to make a repeat call alert: in a small test it raised scores slightly and changed no level (`ENGINE.md`) |
 | Phone shows `unauthorized` in `adb` | Developer options > Revoke USB debugging authorisations, toggle USB debugging, replug, tap Allow. The live demo itself does not need `adb` |
 
 ## G. What to say honestly if asked
