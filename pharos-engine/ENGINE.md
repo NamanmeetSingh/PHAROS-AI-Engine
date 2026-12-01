@@ -57,8 +57,27 @@ Window level, "is this part of the call risky?" (risk >= 2), **mean of the five 
 |---|---|---|
 | TF-IDF, rules, retrieval (shipped; run on the laptop) | 0.923 / 0.83 / 0.82 | 0.916 / 0.84 / 0.80 |
 | BGE-m3 member alone (run on a Colab T4) | 0.874 / 0.74 / 0.79 | 0.862 / 0.73 / 0.75 |
+| e5-small member alone (run on the laptop, same splits as TF-IDF) | 0.794 / 0.67 / 0.70 | 0.785 / 0.68 / 0.68 |
 
-The two runs cut the same 475 dialogues into five splits differently (most likely a library-version difference), so compare these means only, never split against split. This says what BGE-m3 does **alone**; it does not say what a combination would do. That needs the combined table from `colab/07_advanced_models.ipynb`, where every member shares one set of splits. The 1 December run of `09` did not produce it: the TF-IDF step stopped on a missing `cache/` folder, the notebook carried on regardless, and the last step had nothing to combine. Both faults are fixed: `train_intent.py` creates the folder, and `07`/`09` now stop at a failed step, copy each finished step to Drive and skip it on a re-run.
+The Colab run and the laptop runs cut the same 475 dialogues into five splits differently (most likely a library-version difference), so compare BGE-m3 with the others by these means only, never split against split.
+
+**Does a combination help? Measured with e5-small** (all members on the laptop's splits; 21,184 windows). Call level, speakers separated, clean text; alert thresholds re-tuned for each row on these same rows, so every row is somewhat optimistic. "ASR-style" calls are written the way speech recognition outputs them.
+
+| system | ASR-style: scam flagged (110) | alert before the victim complied (50) | harmless warned (136) | harmless at SCAM | written: scam flagged (103) | harmless warned (126) | harmless at SCAM |
+|---|---|---|---|---|---|---|---|
+| TF-IDF alone | 104 | 45 | 23 | **1** | 102 | 23 | **2** |
+| e5-small alone | 107 | 46 | 60 | 35 | 101 | 57 | 42 |
+| equal-weight average | 107 | 47 | 31 | 6 | 103 | 26 | 4 |
+| stacked committee | 105 | 47 | **19** | 3 | 103 | **18** | 3 |
+| stack without the spread input | 104 | 46 | 19 | 2 | 103 | 18 | 3 |
+
+And on the saved draft transcripts of the ten real recordings (replayed through the engine): the shipped model alerts on 6/7 scam calls, all 6 as SCAM, and on 0/3 harmless calls. The TF-IDF + e5 committee alerts on 6/7, only 5 as SCAM (`r18` stays at a warning), and **warns on one harmless call** (`r11`).
+
+**Decision: the committee stays off.** The stack warns on fewer harmless calls in the synthetic corpus, but it puts more of them at SCAM (the red alert), and on the real transcripts it is worse. Ten calls is far too few to settle it either way; it is enough not to switch on something new before a demonstration. The stack's weight on e5 for the risk score is 0.09 against 0.70 for TF-IDF.
+
+Plumbing checked the same day: the saved TF-IDF + e5 folder, and a three-member folder with a **random** tiny model standing in for MuRIL, both load in the engine with online learning on, take a "Real scam" answer and roll it back. So a better table from `07` can be switched on without code changes.
+
+This says nothing about a combination that includes BGE-m3 or MuRIL. That needs the combined table from `colab/07_advanced_models.ipynb`, where every member shares one set of splits. The 1 December run of `09` did not produce it: the TF-IDF step stopped on a missing `cache/` folder, the notebook carried on regardless, and the last step had nothing to combine. Both faults are fixed: `train_intent.py` creates the folder, and `07`/`09` now stop at a failed step, copy each finished step to Drive and skip it on a re-run.
 
 ### Does learning from the user's answers help? A stream test
 

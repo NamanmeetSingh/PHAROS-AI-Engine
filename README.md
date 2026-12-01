@@ -44,7 +44,7 @@ python -m pharos.fusion                # every module in pharos/ with a self-tes
 python train/smoke_engine_full.py      # end to end, offline
 ```
 
-The voice-check weights are not in git either (and not on the laptop: they need a GPU). `colab/09_train_all.ipynb` trains them in one **Run all** (phone CNN `voice_v2.pth`, fine-tuned XLS-R `voice_ssl.pth` and its calibrated threshold), downloads the training data onto the Colab runtime itself, and saves to `Drive/asvspoof/`, where notebook `02` finds them. Without them the voice check is off. The same notebook then trains the MuRIL and BGE-m3 members.
+The voice-check weights are not in git either (too large, and training them needs a GPU). `colab/09_train_all.ipynb` trains them in one **Run all** (phone CNN `voice_v2.pth`, fine-tuned XLS-R `voice_ssl.pth` and its calibrated threshold), downloads the training data onto the Colab runtime itself, and saves to `Drive/asvspoof/`, where notebook `02` finds them. Without them the voice check is off. The same notebook then trains the MuRIL and BGE-m3 members.
 
 ## Run it for a live call
 
@@ -67,7 +67,7 @@ What the simulation says, plainly: the **retrieval memory** is what improves res
 |---|---|---|
 | `models/ner.joblib` (on when present; `PHAROS_NER=0` off) | `train/train_ner.py` | Measured, used as alert evidence |
 | `PHAROS_ONLINE=1` | a model with a replay memory (`train_intent.py` saves one) | Measured, safe; on in the demo notebook |
-| `PHAROS_ENSEMBLE=<folder>` (`USE_ENSEMBLE` in notebook `02`) | `colab/07_advanced_models.ipynb` or `09` | MuRIL and BGE-m3 members not yet measured. Enable only if the notebook's table beats TF-IDF |
+| `PHAROS_ENSEMBLE=<folder>` (`USE_ENSEMBLE` in notebook `02`) | `colab/07_advanced_models.ipynb` or `09` | Off. TF-IDF + e5-small was measured and not enabled; BGE-m3 and e5-small alone are below the shipped model (`ENGINE.md`). No combined result with BGE-m3 or MuRIL yet. Enable only if the notebook's table beats TF-IDF |
 | a voice checkpoint of kind `xlsr-gat` | `colab/08_voice_gat.ipynb` | Not yet trained |
 
 Speaker tracking (`pharos/speaker.py`) and eGeMAPS urgency (`pharos/egemaps.py`) are implemented and evaluated but deliberately not connected: neither separated what it needed to on the real recordings.

@@ -2,7 +2,7 @@
 
 ## A. Train the GPU models (once, the day before; about 2.5 to 3.5 hours, mostly unattended)
 
-**Status, 1 December:** the voice part has been run (both weight files and `voice_calibration.json` are in `Drive/asvspoof`; do not repeat it). The intent-committee part crashed at its first step in that run (a missing folder, now fixed), so no comparison table exists yet and the committee stays **off**. To get it, run only `pharos-engine/colab/07_advanced_models.ipynb` with the current `pharos-engine.zip` (about an hour on a T4). It is optional: the demo works without it.
+**Status, 1 December:** the voice part has been run (both weight files and `voice_calibration.json` are in `Drive/asvspoof`; do not repeat it). The intent-committee part crashed at its first step in that run (a missing folder, now fixed), so no table with BGE-m3 and MuRIL exists yet and the committee stays **off** (a smaller TF-IDF + e5-small combination was measured on the laptop and not enabled, see `ENGINE.md`). To get it, run only `pharos-engine/colab/07_advanced_models.ipynb` with the current `pharos-engine.zip` (about an hour on a T4). It is optional: the demo works without it.
 
 1. On the laptop (already done if `pharos-engine.zip` exists and is current): `cd pharos-engine` then `python tools/make_bundle.py --with-model`.
 2. In [Colab](https://colab.research.google.com): **File > Upload notebook** > `pharos-engine/colab/09_train_all.ipynb`.
@@ -79,6 +79,6 @@ Play a call recording through the phone's own speaker and let the app capture it
 - The training dialogues are synthetic, by one author; Hindi and Punjabi were AI-assisted and not reviewed by a native speaker.
 - There are only ten real recordings, all role-played.
 - The weights do change from user answers, but in simulation the accuracy gain came from the retrieval memory, not the weight updates; the safeguards on the updates are what protect against wrong answers.
-- MuRIL, BGE-m3 and the committee: quote only the table your own run of notebook `09` printed.
+- MuRIL, BGE-m3 and the committee: they are built but **not** in the live engine. Quote only the numbers in `ENGINE.md` ("Dense members against the shipped model") or the combined table from your own run of notebook `07`. BGE-m3 and e5-small alone scored below the shipped model; MuRIL has no like-for-like result.
 - The voice-detector tables in `ENGINE.md` were measured on earlier weights. For the retrained ones quote only `voice_calibration.json`, and say it was measured on a simulated phone channel.
 - Speaker tracking and eGeMAPS urgency were built, tested and left out because they did not work well enough on real audio.
