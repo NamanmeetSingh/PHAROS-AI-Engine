@@ -59,6 +59,7 @@ Never use real account details, a real OTP or a real card number on a demo call.
 3. Scam call. Point at the reason, the quoted phrase ("based on") and "mentions".
 4. Press **Real scam**, then show cell 5 (weights changed), and that `rollback?to=0` restores them.
 5. Optional, only if it worked in rehearsal: play `demo_ai_caller.wav` from another device into a call. Say that this voice comes from a generator the detector trained on, so it is the easy case.
+6. **Tell the panel about the trusted contact warning before you start**, as a feature of its own: "if the engine misses a call, someone the user trusts can warn them from their own phone, and the alert says it came from that person." It is a person's warning, never an engine result (app `README.md`, "Trusted contact warning").
 
 ## E. No second caller: demonstrate with a recording
 
@@ -71,7 +72,7 @@ Play a call recording through the phone's own speaker and let the app capture it
 | "PHAROS is not checking this call" / engine unreachable | Check the Colab tab. Re-run cell 3, enter the new address and token on the phone |
 | Colab gives no GPU | Wait and retry, or another Google account. A laptop CPU cannot keep up with a live call: show the rehearsal recording |
 | Alerts on a harmless call | Press **False alarm**. If the reason was the voice, see C1 |
-| No alert on the scam call | In rehearsal: speak the whole script at normal pace and check the engine card shows the words it heard. In front of the panel: say it was missed, show what the engine heard, and show the recording of your successful rehearsal, **introduced as a recording**. Do not expect **It was a scam** to make a repeat call alert: in a small test it raised scores slightly and changed no level (`ENGINE.md`) |
+| No alert on the scam call | In rehearsal: speak the whole script at normal pace and check the engine card shows the words it heard. In front of the panel: say it was missed and show what the engine heard. You may then send the trusted contact warning, saying that this is a person warning the user, not the engine. Or show the recording of your successful rehearsal, **introduced as a recording**. Do not expect **It was a scam** to make a repeat call alert: in a small test it raised scores slightly and changed no level (`ENGINE.md`) |
 | Phone shows `unauthorized` in `adb` | Developer options > Revoke USB debugging authorisations, toggle USB debugging, replug, tap Allow. The live demo itself does not need `adb` |
 
 ## G. What to say honestly if asked
@@ -82,3 +83,4 @@ Play a call recording through the phone's own speaker and let the app capture it
 - MuRIL, BGE-m3 and the committee: they are built but **not** in the live engine. Quote only the numbers in `ENGINE.md` ("Dense members against the shipped model") or the combined table from your own run of notebook `07`. BGE-m3 and e5-small alone scored below the shipped model; MuRIL has no like-for-like result.
 - The voice-detector tables in `ENGINE.md` were measured on earlier weights. For the retrained ones quote only `voice_calibration.json`, and say it was measured on a simulated phone channel.
 - Speaker tracking and eGeMAPS urgency were built, tested and left out because they did not work well enough on real audio.
+- A trusted contact warning is a person pressing a button on a second, paired phone. It says nothing about how well the engine detects scams, and it must not be counted in any result.
