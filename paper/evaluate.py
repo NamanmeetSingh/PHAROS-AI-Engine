@@ -27,7 +27,8 @@ CELLS = list(itertools.product(*[range(len(a)) for a in AXES]))
 NEIGH = [[CELLS.index(x) for x in [c] + [c[:i] + (c[i] + d,) + c[i + 1:] for i in range(len(c)) for d in (-1, 1)
           if 0 <= c[i] + d < len(AXES[i])]] for c in CELLS]
 VARIANTS = {"full": {}, "no keyword features": dict(use_l1=False), "no retrieval features": dict(use_l2=False),
-            "no corrupted copies": dict(noisy=False), "no speech-derived training": dict(asr=False)}
+            "no corrupted copies": dict(noisy=False), "no speech-derived training": dict(asr=False),
+            "another corruption draw": dict(draw=2)}      # not a removal: how much the counts move by chance
 CACHE = os.path.join(ENG, "cache", "paper_oof.pkl")
 MODEL = os.path.join(ENG, "cache", "paper_replay.joblib")   # trained here, without the dialogues modelled on the recordings
 
@@ -36,9 +37,14 @@ def params(cell):
     return {n: a[i] for n, a, i in zip(NAMES, AXES, cell)}
 
 
+def samples(d, *args, **kw):
+    """train_intent.samples with the dialogue's own id seeding the word corruption (as the shipped training does), rows then keyed by index"""
+    return [{**r, "id": d["id"]} for r in T.samples({**d, "id": d["_id"]}, *args, **kw)]
+
+
 def fit_fold(cfg, train, test):
     R = [s for is_asr, clean, noisy in train if cfg.get("asr", True) or not is_asr
-         for s in clean + (noisy if cfg.get("noisy", True) else [])]
+         for s in clean + (noisy[cfg.get("draw", 1)] if cfg.get("noisy", True) else [])]
     m = IntentModel(use_l1=cfg.get("use_l1", True), use_l2=cfg.get("use_l2", True))
     m.fit([r["x"] for r in R], [r["risk"] for r in R], [r["ints"] for r in R], [r["fam"] for r in R])
     out = {}
@@ -69,10 +75,10 @@ def predictions(D):
     test = {}
     for i, d in enumerate(D):
         for v in ("split", "mixed"):
-            clean = T.samples(d, v)
-            train[i].append(("asr_stream" in d, clean, T.samples(d, v, noise=0.08, seed=1)))
+            clean = samples(d, v)
+            train[i].append(("asr_stream" in d, clean, {k: samples(d, v, noise=0.08, seed=k) for k in (1, 2)}))
             test[(i, f"{v}/clean")] = clean
-            test[(i, f"{v}/noisy")] = T.samples(d, v, noise=0.08, seed=99)
+            test[(i, f"{v}/noisy")] = samples(d, v, noise=0.08, seed=99)
     fold_test = [{k: [s for i in te for s in test[(i, k)]] for k in KEYS} for _, te in folds]
     jobs = [(name, f) for name in VARIANTS for f in range(len(folds))]
     res = Parallel(n_jobs=4, verbose=5)(delayed(fit_fold)(VARIANTS[n], [t for i in folds[f][0] for t in train[i]], fold_test[f]) for n, f in jobs)
@@ -159,7 +165,7 @@ def fit_replay_model(D, cell):
     """the classifier used on the role-played calls: every corpus dialogue, clean + corrupted copies (model files are not in git)"""
     if os.path.exists(MODEL):
         return
-    R = [s for d in D for v in ("split", "mixed") for s in T.samples(d, v) + T.samples(d, v, noise=0.08, seed=1)]
+    R = [s for d in D for v in ("split", "mixed") for s in samples(d, v) + samples(d, v, noise=0.08, seed=1)]
     m = IntentModel().fit([r["x"] for r in R], [r["risk"] for r in R], [r["ints"] for r in R], [r["fam"] for r in R])
     joblib.dump({"model": m, "fusion": params(CELLS[cell])}, MODEL)
 

@@ -26,11 +26,13 @@ Locally: `tectonic main.tex`.
 
     python paper/evaluate.py      # from the repository root; writes paper/results.txt
 
-Needs numpy, scipy, scikit-learn and joblib (the versions pinned in `pharos-engine/requirements-server.txt`); about 15 minutes on a 4-core laptop the first time. It regenerates the detection
+Needs numpy, scipy, scikit-learn and joblib (the versions pinned in `pharos-engine/requirements-server.txt`); about 15 minutes on an 8-core laptop the first time. It regenerates the detection
 tables, the ablations, the call-timeline figure and the noisy-transcript test. The recogniser, latency, voice-detector and
 "did not help" numbers come from GPU runs recorded in `pharos-engine/ENGINE.md`; their scripts are in `pharos-engine/`.
 
-The numbers differ slightly from the capstone report because here the fusion thresholds are chosen on four folds and scored on the fifth.
+Its cross-validation predictions are the same as those of `pharos-engine/train/train_intent.py`. With thresholds tuned on all dialogues it gives the
+figures in `ENGINE.md` and the capstone report (104/110 scam calls alerted, 45/50 before compliance, 23/136 benign warned). The paper reports
+thresholds chosen on four folds and scored on the fifth, which warns on one more benign call.
 
 ## Before submitting
 

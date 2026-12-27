@@ -31,7 +31,7 @@ Thapar Institute of Engineering and Technology, Patiala, India}}
 \maketitle
 
 \begin{abstract}
-Voice phishing succeeds while the call is still running, so a detector helps only if it warns before the victim hands over a code or money. We present PHAROS, an end-to-end system that records both sides of a phone call as separate tracks on a privileged Android device, transcribes 3-s chunks on a GPU server with a language-routed recogniser, and raises explainable warnings through a lightweight text classifier and a rolling, tactic-aware fusion stage. It covers English, Hindi, Punjabi and code-mixed speech. We evaluate the text pipeline by whether the warning precedes compliance, using story-grouped cross-validation, thresholds chosen on held-out folds, and scripted dialogues re-rendered through speech synthesis, telephone codecs and the deployed recognisers. On speech-derived dialogues it alerts on 95.5\% of scam calls, and on 92.0\% of those with a compliance point before the victim complies, while warning on 18.4\% of benign calls and raising the red alert on 1.5\%; keyword rules alone alert on 50\%. We also report that classifiers on frozen multilingual embeddings, a stacked committee, online weight updates and neural speaker embeddings did not clearly improve on the simpler design, and that a voice-clone detector set at its benchmark threshold flagged 89\% of real call chunks as synthetic. The dialogue data are synthetic and small, so these are feasibility results. Code, data and evaluation script are public.
+Voice phishing succeeds while the call is still running, so a detector helps only if it warns before the victim hands over a code or money. We present PHAROS, an end-to-end system that records both sides of a phone call as separate tracks on a privileged Android device, transcribes 3-s chunks on a GPU server with a language-routed recogniser, and raises explainable warnings through a lightweight text classifier and a rolling, tactic-aware fusion stage. It covers English, Hindi, Punjabi and code-mixed speech. We evaluate the text pipeline by whether the warning precedes compliance, using story-grouped cross-validation, thresholds chosen on held-out folds, and scripted dialogues re-rendered through speech synthesis, telephone codecs and the deployed recognisers. On speech-derived dialogues it alerts on 94.5\% of scam calls, and on 90.0\% of those with a compliance point before the victim complies, while warning on 17.6\% of benign calls and raising the red alert on 0.7\%; keyword rules alone alert on 50\%. We also report that classifiers on frozen multilingual embeddings, a stacked committee, online weight updates and neural speaker embeddings did not clearly improve on the simpler design, and that a voice-clone detector set at its benchmark threshold flagged 89\% of real call chunks as synthetic. The dialogue data are synthetic and small, so these are feasibility results. Code, data and evaluation script are public.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -123,16 +123,17 @@ To expose the classifier to real recogniser behaviour, the English, Hindi and Pu
 System & Scam alerted & Alerted before compliance & Benign warned & Benign at \emph{scam} & Window AUC\\
 \midrule
 Keyword rules only & 50.0 [38.1--62.7] & 50.0 [33.8--69.0] & 22.1 [13.8--30.9] & 2.2 [0.0--4.8] & 0.62\\
-\textbf{PHAROS} & \textbf{95.5 [90.6--99.1]} & \textbf{92.0 [80.6--100]} & 18.4 [11.0--26.2] & 1.5 [0.0--3.6] & 0.90\\
+\textbf{PHAROS} & \textbf{94.5 [87.9--99.1]} & \textbf{90.0 [75.6--100]} & 17.6 [9.9--26.5] & 0.7 [0.0--2.5] & 0.90\\
+PHAROS, second random draw of corrupted copies & 95.5 [90.6--99.1] & 92.0 [80.6--100] & 19.1 [11.1--28.1] & 0.7 [0.0--2.5] & 0.90\\
 \midrule
-without keyword features & 94.5 [89.9--98.7] & 90.0 [78.7--100] & 20.6 [13.0--29.0] & 1.5 [0.0--3.8] & 0.90\\
-without retrieval features & 94.5 [87.9--99.1] & 90.0 [75.6--100] & 19.9 [11.4--29.2] & 2.2 [0.0--5.8] & 0.90\\
-without corrupted training copies & 92.7 [84.1--98.8] & 86.0 [68.5--100] & 17.6 [9.8--26.2] & 1.5 [0.0--3.6] & 0.90\\
-without speech-derived training & 90.0 [83.3--95.5] & 82.0 [69.2--94.1] & 14.0 [8.1--21.0] & 1.5 [0.0--4.9] & 0.90\\
-single mixed track & 96.4 [91.6--100] & 90.0 [79.1--100] & 23.5 [15.2--32.5] & 0.7 [0.0--2.5] & --\\
+without keyword features & 93.6 [88.7--98.0] & 90.0 [80.8--98.0] & 21.3 [13.0--30.5] & 2.2 [0.0--5.8] & 0.90\\
+without retrieval features & 94.5 [87.9--99.1] & 90.0 [75.6--100] & 16.2 [9.5--23.7] & 1.5 [0.0--3.8] & 0.90\\
+without corrupted training copies & 92.7 [84.1--98.8] & 86.0 [68.5--100] & 19.1 [10.9--28.0] & 1.5 [0.0--3.6] & 0.90\\
+without speech-derived training & 88.2 [79.5--95.1] & 82.0 [66.7--95.0] & 15.4 [9.0--23.2] & 1.5 [0.0--3.9] & 0.89\\
+single mixed track & 96.4 [91.6--100] & 88.0 [73.9--100] & 23.5 [15.4--32.5] & 0.7 [0.0--2.5] & --\\
 \midrule
 \emph{Written text} (103 / 47 / 126): rules only & 72.8 [61.8--83.0] & 83.0 [72.1--94.4] & 29.4 [19.2--39.6] & 4.8 [0.8--10.1] & 0.69\\
-\emph{Written text}: PHAROS & 99.0 [96.9--100] & 97.9 [93.2--100] & 15.1 [9.1--21.5] & 1.6 [0.0--3.9] & 0.94\\
+\emph{Written text}: PHAROS & 99.0 [96.9--100] & 97.9 [93.2--100] & 19.0 [12.0--26.4] & 1.6 [0.0--3.9] & 0.94\\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -142,28 +143,29 @@ We use five folds grouped by story family, so no version of a test story is seen
 
 \section{Results}
 \subsection{Detection and timing}
-Table~\ref{tab:main} gives the speech-derived results. The full system alerts on 105 of 110 scam dialogues and does so before compliance in 46 of 50, while 25 of 136 benign dialogues are warned and two reach \emph{scam}. The first alert typically arrives on the first risky turn (median lag 0 turns, upper quartile 2). Keyword rules under the same fusion find only half of the scams. Among the design choices, training on recogniser output matters most: without it, recall falls by 5.5 points (95\% interval 1.9 to 9.9) and timely alerts by 10 points (3.1 to 16.7), although benign warnings also drop, by 4.4 points ($-0.9$ to 10.2). Recording the two parties separately does not change recall measurably, but a single mixed track raises benign warnings by 5.1 points (1.2 to 9.6). Removing the keyword features, the retrieval features or the corrupted copies has no clearly separable effect. Choosing thresholds on all dialogues instead of held-out folds gives the same counts here.
+Table~\ref{tab:main} gives the speech-derived results. The full system alerts on 104 of 110 scam dialogues and does so before compliance in 45 of 50, while 24 of 136 benign dialogues are warned and one reaches \emph{scam}. The first alert typically arrives on the first risky turn (median lag 0 turns, upper quartile 2). Keyword rules under the same fusion find only half of the scams. Among the design choices, training on recogniser output matters most: without it, recall falls by 6.4 points (95\% interval 2.6 to 10.8) and timely alerts by 8 points (0 to 16.2), while benign warnings drop by 2.2 points ($-3.0$ to 7.5). Recording the two parties separately does not change recall measurably, but a single mixed track raises benign warnings by 5.9 points (0.8 to 11.2). Removing the keyword features, the retrieval features or the corrupted copies has no clearly separable effect. A second random draw of those copies moves the speech-derived counts by one or two calls and written benign warnings from 24 to 20 of 126, which limits what these ablations can resolve. Choosing the thresholds on all dialogues instead of held-out folds removes one benign warning and changes nothing else on speech-derived text.
 
 
 \subsection{Fusion rules, languages and errors}
-Table~\ref{tab:fusion} removes parts of the fusion stage. Recall stays at 105 of 110 in every case, so the classifier decides \emph{whether} a scam is noticed. The fusion rules affect mainly false alarms: with smoothing, peak memory, tactic count and compliance rule all removed, benign calls reaching \emph{scam} rise from 2 to 5 of 136 and benign warnings from 25 to 28. The compliance rule shows no benefit on these data. By language, recall on speech-derived text is 36/36 for English, 40/40 for Hindi and 29/34 for Punjabi, and benign warnings are 6/47, 12/46 and 7/43. On written Hinglish and Punglish all 28 scams are alerted. The five missed speech-derived scams are two utility-disconnection stories and one each of the job-task, refund and relative-in-distress types. Of the 25 benign warnings, ten are family requests for money and six are customer-care calls: they differ from scams mainly in who is really calling, which words alone often cannot show.
+Table~\ref{tab:fusion} removes parts of the fusion stage. Recall changes by at most one call, so the classifier largely decides \emph{whether} a scam is noticed. The fusion rules act mainly on false alarms: with smoothing, peak memory, tactic count and compliance rule all removed, benign calls reaching \emph{scam} rise from 1 to 4 of 136 and benign warnings from 24 to 28. The compliance rule shows no benefit on these data. By language, recall on speech-derived text is 36/36 for English, 39/40 for Hindi and 29/34 for Punjabi, and benign warnings are 8/47, 10/46 and 6/43. On written Hinglish and Punglish all 28 scams are alerted, but 4 of the 6 benign Punglish dialogues are warned. The six missed speech-derived scams are three utility-disconnection stories and one each of the job-task, refund and relative-in-distress types. Of the 24 benign warnings, eleven are family requests for money and seven are customer-care calls: they differ from scams mainly in who is really calling, which words alone often cannot show.
 
 \begin{table}[t]
 \centering
-\caption{Fusion rules removed one at a time (speech-derived text; 105/110 scam calls alerted in every row)}
+\caption{Fusion rules removed one at a time (speech-derived text)}
 \label{tab:fusion}
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-Fusion & Before compl. & Benign warned & Benign \emph{scam}\\
-& (of 50) & (of 136) & (of 136)\\
+Fusion & Alerted & Before & Benign & Benign\\
+ & & compl. & warned & \emph{scam}\\
+ & (of 110) & (of 50) & (of 136) & (of 136)\\
 \midrule
-Full & 46 & 25 & 2\\
-No smoothing & 47 & 28 & 3\\
-No peak memory & 46 & 24 & 2\\
-One tactic suffices for \emph{scam} & 46 & 25 & 3\\
-No compliance rule & 46 & 25 & 1\\
-All four removed & 47 & 28 & 5\\
+Full & 104 & 45 & 24 & 1\\
+No smoothing & 105 & 47 & 29 & 3\\
+No peak memory & 104 & 45 & 23 & 1\\
+One tactic suffices for \emph{scam} & 104 & 45 & 24 & 2\\
+No compliance rule & 104 & 45 & 24 & 1\\
+All four removed & 105 & 47 & 28 & 4\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -207,13 +209,13 @@ Chunking & Time to alert (s) & Median (s) & 95th pct. (s)\\
 \end{table}
 
 \subsection{Role-played calls}
-With audio processed by the GPU engine (5-s chunks) and a model that had seen no text modelled on these calls, all seven scam recordings were alerted (six reaching \emph{scam}) and the three benign ones stayed safe. In the only call where the role-played victim complies, the \emph{scam} alert came 28~s before the card number was read. That call was also played aloud to a phone running the app, which captured it by microphone and sent it to the hosted engine: \emph{scam} appeared 47~s after capture started, 26~s before the card number. Replaying the released draft transcripts (from the small Whisper model) instead, which anyone can repeat, gives the same counts; the call that stops at \emph{warn} is then a mixed English--Hindi--Punjabi one whose draft transcript is badly wrong. Ten calls cannot support a rate estimate.
+With audio processed by the GPU engine (5-s chunks) and a model that had seen no text modelled on these calls, all seven scam recordings were alerted (six reaching \emph{scam}) and the three benign ones stayed safe. In the only call where the role-played victim complies, the \emph{scam} alert came 28~s before the card number was read. That call was also played aloud to a phone running the app, which captured it by microphone and sent it to the hosted engine: \emph{scam} appeared 47~s after capture started, 26~s before the card number. Replaying the released draft transcripts (from the small Whisper model) instead, which anyone can repeat, six of the seven scam calls reach \emph{scam} and the three benign calls stay safe; the miss is a mixed English--Hindi--Punjabi call whose draft transcript is badly wrong. Ten calls cannot support a rate estimate.
 
 \subsection{Robustness to recognition errors}
-We replayed the released transcripts with 8\%, 15\% and 25\% of words dropped and further words misspelt or split, over ten random seeds, giving 70 scam and 30 benign trials per rate. Scam trials alerted fall only from 70 of 70 without corruption to 67, 67 and 65, but trials reaching \emph{scam} fall from 60 to 54, 48 and 36. At most one benign trial in 30 is warned at each rate and none reaches \emph{scam}. Recognition errors thus mainly weaken a red alert into a warning rather than silence it.
+We replayed the released transcripts with 8\%, 15\% and 25\% of words dropped and further words misspelt or split, over ten random seeds, giving 70 scam and 30 benign trials per rate. Scam trials alerted stay at 60--61 of 70, against 60 without corruption, but trials reaching \emph{scam} fall from 60 to 56, 48 and 37. One benign trial in 30 is warned at each rate and none reaches \emph{scam}. Recognition errors thus mainly weaken a red alert into a warning rather than silence it.
 
 \subsection{Anatomy of one call}
-Fig.~\ref{fig:call} traces the call score when the released draft transcripts are replayed through the engine. In the scam call, the engine warns at 30~s and turns to \emph{scam} at 50~s, 23~s before the role-played victim reads the card number. The \emph{scam} alert names three tactics (claims to be an official, asks for card details, pressures to act now) and quotes the words it rests on (``refund right away yeah please do''). The score falls once the caller stops pushing, but the latch keeps the verdict. The two benign calls stay below the warning threshold, although their scores climb towards it late in the call.
+Fig.~\ref{fig:call} traces the call score when the released draft transcripts are replayed through the engine. In the scam call, the engine warns at 35~s and turns to \emph{scam} at 50~s, 23~s before the role-played victim reads the card number. The \emph{scam} alert names three tactics (claims to be an official, asks for card details, pressures to act now) and quotes the words it rests on (``refund right away yeah please do''). The score falls once the caller stops pushing, but the latch keeps the verdict. The two benign calls stay below the warning threshold, although their scores climb towards it late in the call.
 
 \begin{figure}[t]
 \centering
@@ -221,17 +223,17 @@ Fig.~\ref{fig:call} traces the call score when the released draft transcripts ar
 \begin{axis}[width=\columnwidth, height=43mm, xmin=0, xmax=150, ymin=0, ymax=1.05,
   xlabel={call time (s)}, ylabel={score $s_t$}, label style={font=\footnotesize}, tick label style={font=\scriptsize},
   legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, draw=none, fill=none}, legend columns=3]
-\addplot[thick, mark=*, mark size=0.9pt] coordinates {(5,0.02)(10,0.10)(15,0.24)(20,0.36)(25,0.38)(30,0.53)(35,0.71)(40,0.84)(45,0.91)(50,0.94)(55,0.96)(60,0.92)(65,0.93)(70,0.88)(75,0.81)(80,0.66)(85,0.51)(90,0.48)(95,0.39)(100,0.34)(105,0.23)(110,0.18)(115,0.23)(120,0.61)(125,0.67)(130,0.76)(135,0.74)(140,0.77)(145,0.70)(150,0.62)};
+\addplot[thick, mark=*, mark size=0.9pt] coordinates {(5,0.01)(10,0.07)(15,0.18)(20,0.30)(25,0.32)(30,0.49)(35,0.69)(40,0.82)(45,0.90)(50,0.94)(55,0.95)(60,0.92)(65,0.93)(70,0.86)(75,0.78)(80,0.60)(85,0.47)(90,0.43)(95,0.35)(100,0.29)(105,0.20)(110,0.17)(115,0.23)(120,0.62)(125,0.67)(130,0.75)(135,0.73)(140,0.76)(145,0.68)(150,0.59)};
 \addlegendentry{scam (r18)}
-\addplot[densely dotted, thick, mark=o, mark size=0.9pt] coordinates {(5,0.00)(10,0.00)(15,0.01)(20,0.05)(25,0.14)(30,0.38)(35,0.41)(40,0.38)};
+\addplot[densely dotted, thick, mark=o, mark size=0.9pt] coordinates {(5,0.00)(10,0.01)(15,0.02)(20,0.06)(25,0.16)(30,0.38)(35,0.40)(40,0.37)};
 \addlegendentry{benign (r11)}
-\addplot[densely dashed, thick, mark=triangle, mark size=1.2pt] coordinates {(5,0.00)(10,0.00)(15,0.00)(20,0.01)(25,0.03)(30,0.04)(35,0.16)(40,0.35)};
+\addplot[densely dashed, thick, mark=triangle, mark size=1.2pt] coordinates {(5,0.00)(10,0.00)(15,0.00)(20,0.01)(25,0.03)(30,0.06)(35,0.19)(40,0.42)};
 \addlegendentry{benign (r12)}
 \draw[gray, dashed] (axis cs:0,0.5) -- (axis cs:150,0.5) node[pos=0.99, above left, font=\scriptsize]{$\tau_w$};
 \draw[gray, dashed] (axis cs:0,0.9) -- (axis cs:150,0.9) node[pos=0.99, above left, font=\scriptsize]{$\tau_s$};
 \draw (axis cs:73,0) -- (axis cs:73,1.05);
 \node[font=\scriptsize, anchor=north west] at (axis cs:73,1.05) {card number read};
-\node[font=\scriptsize, anchor=south east] at (axis cs:30,0.53) {warn};
+\node[font=\scriptsize, anchor=south east] at (axis cs:35,0.69) {warn};
 \node[font=\scriptsize, anchor=south east] at (axis cs:50,0.94) {scam};
 \end{axis}
 \end{tikzpicture}
@@ -264,7 +266,7 @@ eGeMAPS~\cite{eyben2016} urgency & Did not separate scam from benign recordings 
 \end{table}
 
 \section{Discussion and Limitations}
-The main lesson is that what the classifier is given mattered more than how large it is. A sparse linear model did better than frozen pretrained encoders, training it on recogniser output raised recall, and a recogniser suited to Hindi and Punjabi cut the word error rate by about two thirds. The rolling memory did not change recall but reduced false alarms.
+The main lesson is that what the classifier is given mattered more than how large it is. A sparse linear model did better than frozen pretrained encoders, training it on recogniser output raised recall, and a recogniser suited to Hindi and Punjabi cut the word error rate by about two thirds. The rolling memory cost at most one scam call and reduced false alarms.
 
 The limitations are substantial. The dialogues are machine-generated, their speech versions use synthetic voices that are easier to recognise than spontaneous callers, and Hindi and Punjabi text is unreviewed; field performance is likely to be lower. The real-audio set has only ten role-played calls, English-led, mixed into a single channel and with one compliance event, so it does not exercise two-track capture. That capture was checked on cellular calls, but the complete chain has not yet been verified on a live cellular call, and there is no user study. A benign warning rate near one in six would cause alert fatigue. Capture needs a privileged installation, which limits deployment to rooted or vendor-supported devices and enlarges the phone's attack surface, and audio leaves the phone, so a deployable version needs consent handling and ideally on-device inference. The voice detector has not been evaluated on a live human caller. No real victim or third-party call data were used.
 
