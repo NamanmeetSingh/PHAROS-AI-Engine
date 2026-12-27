@@ -1,5 +1,5 @@
 % IEEE CSR 2027, regular research paper. Limit: 6 pages including references (US letter, 10 pt).
-% Compiles with pdfLaTeX on Overleaf (main.tex + refs.bib). Text-pipeline numbers: python evaluate.py.
+% Compiles with pdfLaTeX on Overleaf (main.tex, refs.bib, etal.bib). Text-pipeline numbers: python evaluate.py.
 \documentclass[conference,letterpaper]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage[T1]{fontenc}
@@ -24,9 +24,12 @@
 
 \title{PHAROS: Warning Before the Victim Complies in English, Hindi, and Punjabi Voice-Phishing Calls}
 
-\author{\IEEEauthorblockN{Avreet Kaur Bhullar, Harnoor Kaur, Janak Arora, Namanmeet Singh, and Maninder Singh}
-\IEEEauthorblockA{Department of Computer Science and Engineering,
-Thapar Institute of Engineering and Technology, Patiala, India}}
+\author{\IEEEauthorblockN{Namanmeet Singh\IEEEauthorrefmark{1}, Janak Arora\IEEEauthorrefmark{1}, Harnoor Kaur\IEEEauthorrefmark{1},
+Avreet Kaur Bhullar\IEEEauthorrefmark{1},\\ Ishpuneet Singh\IEEEauthorrefmark{1}, Prabhjot Singh\IEEEauthorrefmark{2}, and Maninder Singh\IEEEauthorrefmark{1}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Department of Computer Science and Engineering,
+Thapar Institute of Engineering and Technology, Patiala, India\\
+\{nsingh2\_be23, jarora61\_be24, hkaur3\_be23, abhullar\_be23, ishpuneet.singh, msingh\}@thapar.edu}
+\IEEEauthorblockA{\IEEEauthorrefmark{2}University of Melbourne, Melbourne, Australia}}
 
 \maketitle
 
@@ -279,9 +282,7 @@ PHAROS shows, on scripted and role-played data, that a warning during an English
 Android application:\\
 \url{https://github.com/Arora-Janak-1005/PHAROS}\par}
 
-\section*{Acknowledgment}
-The authors thank Prabhjot Singh and Ishpuneet Singh for their guidance.
-
+\IEEEtriggeratref{27}% balances the two columns of the last page
 \bibliographystyle{IEEEtran}
 \bibliography{etal,refs}
 

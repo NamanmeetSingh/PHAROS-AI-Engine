@@ -1,6 +1,6 @@
 # PHAROS research paper
 
-`PHAROS_paper.pdf` is the built paper (5 pages); `main.tex`, `refs.bib` and `etal.bib` are its source. `evaluate.py` and `results.txt` are its numbers.
+`PHAROS_paper.pdf` is the built paper (just over 5 of the 6 pages allowed); `main.tex`, `refs.bib` and `etal.bib` are its source. `evaluate.py` and `results.txt` are its numbers.
 
 ## Target: IEEE CSR 2027, regular research paper
 
@@ -36,7 +36,7 @@ thresholds chosen on four folds and scored on the fifth, which warns on one more
 
 ## Before submitting
 
-* All authors, including the mentor, approve the text and the author order; add institutional e-mail addresses if wanted.
+* All seven authors approve the text and the author order.
 * Add the AI-content disclosure IEEE requires.
 * Have a native speaker read some of the Hindi and Punjabi dialogues, or keep the paper's statement that none has.
 * Read the role-played calls' transcripts in `Recordings/transcripts/`, which are public: the card digits and CVV spoken in `r18` must be made up.
