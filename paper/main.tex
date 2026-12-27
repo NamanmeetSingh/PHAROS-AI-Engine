@@ -1,0 +1,286 @@
+% IEEE CSR 2027, regular research paper. Limit: 6 pages including references (US letter, 10 pt).
+% Compiles with pdfLaTeX on Overleaf (main.tex + refs.bib). Text-pipeline numbers: python evaluate.py.
+\documentclass[conference,letterpaper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{times}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{url}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+\def\UrlBreaks{\do\/\do-\do_\do.}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+
+\begin{document}
+\bstctlcite{BSTcontrol}
+
+\title{PHAROS: Warning Before the Victim Complies in English, Hindi, and Punjabi Voice-Phishing Calls}
+
+\author{\IEEEauthorblockN{Avreet Kaur Bhullar, Harnoor Kaur, Janak Arora, Namanmeet Singh, and Maninder Singh}
+\IEEEauthorblockA{Department of Computer Science and Engineering,
+Thapar Institute of Engineering and Technology, Patiala, India}}
+
+\maketitle
+
+\begin{abstract}
+Voice phishing succeeds while the call is still running, so a detector helps only if it warns before the victim hands over a code or money. We present PHAROS, an end-to-end system that records both sides of a phone call as separate tracks on a privileged Android device, transcribes 3-s chunks on a GPU server with a language-routed recogniser, and raises explainable warnings through a lightweight text classifier and a rolling, tactic-aware fusion stage. It covers English, Hindi, Punjabi and code-mixed speech. We evaluate the text pipeline by whether the warning precedes compliance, using story-grouped cross-validation, thresholds chosen on held-out folds, and scripted dialogues re-rendered through speech synthesis, telephone codecs and the deployed recognisers. On speech-derived dialogues it alerts on 95.5\% of scam calls, and on 92.0\% of those with a compliance point before the victim complies, while warning on 18.4\% of benign calls and raising the red alert on 1.5\%; keyword rules alone alert on 50\%. We also report that classifiers on frozen multilingual embeddings, a stacked committee, online weight updates and neural speaker embeddings did not clearly improve on the simpler design, and that a voice-clone detector set at its benchmark threshold flagged 89\% of real call chunks as synthetic. The dialogue data are synthetic and small, so these are feasibility results. Code, data and evaluation script are public.
+\end{abstract}
+
+\begin{IEEEkeywords}
+voice phishing, vishing, social engineering, real-time detection, code-switching, speech recognition, telephony
+\end{IEEEkeywords}
+
+\section{Introduction}
+Voice phishing (``vishing'') moves an attack into a live conversation, where the caller can apply pressure, answer objections and keep the victim from checking. India's national portal logged more than 6.58 million financial cyber-fraud complaints, with over INR~55{,}050 crore reported lost, between 2021 and 2025~\cite{loksabha2026}; phone calls posing as a bank, the police or a courier are a familiar route into such fraud.
+
+A warning is useful only during the call and before the victim complies. This sets four requirements. The detector must (i)~hear the other party, which Android does not permit for ordinary apps; (ii)~follow code-switched Indian speech over narrow-band telephone codecs; (iii)~decide from a partial conversation within seconds, without alarming on legitimate calls that use the same words, such as a bank's fraud alert or a courier asking for a delivery one-time password (OTP); and (iv)~say why it is warning. Much of the vishing literature classifies complete transcripts in one language and reports classification accuracy, which does not show whether a warning would have arrived in time.
+
+Our contributions are:
+\begin{itemize}
+\item an open end-to-end system from two-track capture on an Android phone to explained, tactic-aware warnings;
+\item a time-aware evaluation that asks whether the alert preceded compliance, with story-grouped folds and held-out threshold selection;
+\item measurements of recogniser routing, training on recogniser output, chunk length and voice-detector calibration on telephone-coded speech;
+\item negative results for heavier components that we built and tested.
+\end{itemize}
+
+\section{Related Work}
+Transcript classifiers for vishing have been studied extensively on Korean data, for example by Boussougou \emph{et al.}, who augment transcripts with multilingual back-translation and oversampling~\cite{boussougou2025}; Park \emph{et al.} use a large language model (LLM) for augmentation and classification~\cite{park2025}. Such classifiers can be fragile: LLM-rewritten scam scripts reduced classifier accuracy by up to 31\% in~\cite{li2025}. Shen \emph{et al.} study LLM-based warnings delivered during a call~\cite{shen2025}, and Wang \emph{et al.} sanitise transcripts before such analysis to protect privacy~\cite{wang2025}. Data sets are appearing for audio-based telecom fraud analysis~\cite{ma2025} and for forecasting how a phishing call will unfold~\cite{lee2026}. Complementary defences act on app permissions~\cite{lee2025} or authenticate the caller over the audio channel~\cite{rabh2026}. Synthetic-speech detection has strong benchmarks in ASVspoof~\cite{wang2020,liu2023}. We did not find a study among these that measures warning time against victim compliance for code-switched Hindi and Punjabi calls.
+
+\section{System}
+Fig.~\ref{fig:arch} shows the pipeline. The phone only captures and displays; recognition and analysis run on a server.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, >={Stealth[length=1.6mm]},
+  box/.style={draw, rounded corners=1.5pt, align=center, minimum height=10mm, inner sep=2.5pt},
+  lab/.style={font=\scriptsize\itshape}]
+\node[box, text width=25mm] (cap) {Privileged app\\caller track + user track\\3-s chunks, 1-s overlap};
+\node[box, text width=14mm, right=7mm of cap] (vad) {Voice activity\\detection};
+\node[box, text width=25mm, right=4mm of vad] (asr) {Language-routed ASR\\Whisper / IndicConformer};
+\node[box, text width=29mm, right=4mm of asr] (txt) {Text stage\\TF-IDF, rules, retrieval\\$\rightarrow$ risk and 7 tactics};
+\node[box, text width=25mm, right=4mm of txt] (fus) {Rolling fusion\\memory, tactics, latch\\safe / warn / scam};
+\node[box, text width=25mm, below=4mm of asr] (voi) {Voice forensics\\(synthetic speech)};
+\node[box, text width=29mm, below=4mm of txt] (fb) {User verdict\\memory + bandit};
+\draw[->] (cap) -- node[above, lab]{HTTPS} (vad);
+\draw[->] (vad) -- (asr);
+\draw[->] (asr) -- (txt);
+\draw[->] (txt) -- (fus);
+\draw[->] (vad.south) |- (voi.west);
+\draw[->] (voi.south) -- ++(0,-2.5mm) -| ($(fus.south)+(-4mm,0)$);
+\draw[->, dashed] (fb) -- (txt);
+\draw[->, dashed] (fb.east) -| ($(fus.south)+(4mm,0)$);
+\draw[->] (fus.north) -- ++(0,3mm) -| node[pos=0.25, above, lab]{level, reason and evidence returned to the phone} (cap.north);
+\end{tikzpicture}
+\caption{PHAROS processing path. Dashed arrows: the feedback loop.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Threat model}
+The attacker is a caller, human or synthetic, who under any claimed identity tries to make the phone's owner disclose a credential, pay, or install a remote-access tool. The owner installs the app and trusts the server operator. Audio travels over HTTPS, requests carry a shared secret, transcripts are not logged by default, and digits are stripped from anything stored for learning. Out of scope are a compromised handset and an attacker who rewrites the script to evade the model, which degrades transcript classifiers~\cite{li2025}.
+
+\subsection{Two-track call capture}
+The Android sources for the far end of a call require a permission that is reserved for system components~\cite{android}. PHAROS is therefore installed as a privileged app and records \texttt{VOICE\_DOWNLINK} (the other party) and \texttt{VOICE\_UPLINK} (the user) as separate 16-kHz tracks, which gives speaker separation without diarisation. In one measured cellular call the sample correlation between the tracks was 0.000, and the other party's voice averaged $-30$~dB on its own track against $-96$~dB on the user's. Silent chunks are not sent. Without the permission the app falls back to the microphone, which yields a single mixed track.
+
+\subsection{Recognition for code-switched telephone speech}
+A voice activity detector~\cite{silero} drops chunks without speech. Whisper large-v3~\cite{radford2023} transcribes English and tracks the call's language. When a call sounds Hindi or Punjabi, AI4Bharat's IndicConformer~\cite{indicconformer,javed2022} also runs; both transcripts are scored and the stronger reading is used. Whisper often writes telephone Hindi and Punjabi in Urdu script, and that output is discarded.
+
+\subsection{Text stage}
+Transcripts are transliterated to a common Roman form. The classifier input is a rolling window of the last 45 words of the other party and 20 words of the user, marked as such (60 words if the tracks are mixed). Features are word (1--2) and character (3--5) n-gram TF-IDF; 31 keyword patterns with negation guards, so that ``we never ask for your OTP'' does not count as a request; two context cues (caller physically present, call follows the user's own request); and the similarity to the nearest known scam and benign windows. Nine logistic regressions output $P(\text{risk}\ge 2)$, $P(\text{risk}=3)$ and the probability of seven tactics: authority impersonation, financial coercion, isolation, urgency, credential request, remote-access request and threat.
+
+\subsection{Tactic-aware rolling fusion}
+A delivery rider and a scammer may both say ``tell me the OTP'', so one window never raises the red alert on a single tactic. With $p_t = P(\text{risk}\ge 2)$ for chunk $t$, the call score is
+\begin{equation}
+m_t=\alpha m_{t-1}+(1-\alpha)p_t,\quad
+s_t=\tfrac12 m_t+\tfrac12\max_{t-w<j\le t}p_j .
+\end{equation}
+Let $T_t$ be the set of tactics seen so far (probability $\ge 0.5$). The level is \emph{warn} if $s_t\ge\tau_w$ and $T_t\neq\emptyset$. It is \emph{scam} if $|T_t|\ge k$ and either $s_t\ge\tau_s$ or $P(\text{risk}=3)\ge 0.9$, or if a warned user begins to comply (reads digits, agrees to pay or install) while $s_t\ge\tau_w$. \emph{Scam} is latched; \emph{warn} has hysteresis. The parameters $\alpha,w,\tau_w,\tau_s,k$ and the compliance threshold are chosen by grid search (Section~\ref{sec:protocol}).
+
+\subsection{Voice forensics, explanation and feedback}
+Two synthetic-voice detectors were trained on ASVspoof 2019~\cite{wang2020}, FLEURS speech~\cite{conneau2022} and MMS synthetic speech~\cite{pratap2023}, all passed through phone codecs: a ResNet on linear-frequency cepstral coefficients with one-class softmax~\cite{zhang2021}, and a fine-tuned XLS-R 300M~\cite{babu2022}. A high voice score can only raise the score of a call whose text is already suspicious. Each alert lists the tactics heard, the stretch of speech whose removal most lowers the model's log-odds (occlusion~\cite{zeiler2014}), matched phrases and the nearest known scam. A user's ``real scam'' or ``false alarm'' adds digit-scrubbed windows to the retrieval memory and can reward one of three threshold presets in a Thompson-sampling bandit~\cite{thompson1933}.
+
+\section{Data and Evaluation Protocol}
+\label{sec:protocol}
+\subsection{Data}
+The corpus has 229 scripted two-speaker dialogues (103 scam, 126 benign) in English (83), Hindi (43), Punjabi (44), romanised Hindi--English (45) and romanised Punjabi--English (14), grouped into 144 story families; translations of one story share a family. Scam stories cover eleven scripts (among them ``digital arrest'' by fake police, bank identity updates, tech-support refunds and relatives in distress); benign calls cover twelve, and 100 of the 126 benign dialogues are deliberate look-alikes, such as a rider asking for a delivery OTP or a relative asking for money. A dialogue averages 5.5 turns and 78 words. Every turn is labelled with a risk level and tactics, and 47 scam dialogues mark the turn at which the victim complies. The dialogues were generated with a large language model and have not been reviewed by native Hindi or Punjabi speakers.
+
+To expose the classifier to real recogniser behaviour, the English, Hindi and Punjabi dialogues were spoken turn by turn with MMS text-to-speech~\cite{pratap2023}, passed through a random AMR-NB, AMR-WB, Opus, G.711 or GSM codec, and transcribed by the deployed recognisers. This yields 246 \emph{speech-derived} dialogues (110 scam, 136 benign), with up to one transcript per recogniser for Hindi and Punjabi. Three further dialogues written after listening to our recordings were excluded throughout. Separately, we have ten role-played phone conversations (seven scam, three benign).
+
+\begin{table*}[t]
+\centering
+\caption{Speech-derived dialogues (110 scam, 50 with a compliance turn, 136 benign), speakers separated; percentages with 95\% intervals}
+\label{tab:main}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+System & Scam alerted & Alerted before compliance & Benign warned & Benign at \emph{scam} & Window AUC\\
+\midrule
+Keyword rules only & 50.0 [38.1--62.7] & 50.0 [33.8--69.0] & 22.1 [13.8--30.9] & 2.2 [0.0--4.8] & 0.62\\
+\textbf{PHAROS} & \textbf{95.5 [90.6--99.1]} & \textbf{92.0 [80.6--100]} & 18.4 [11.0--26.2] & 1.5 [0.0--3.6] & 0.90\\
+\midrule
+without keyword features & 94.5 [89.9--98.7] & 90.0 [78.7--100] & 20.6 [13.0--29.0] & 1.5 [0.0--3.8] & 0.90\\
+without retrieval features & 94.5 [87.9--99.1] & 90.0 [75.6--100] & 19.9 [11.4--29.2] & 2.2 [0.0--5.8] & 0.90\\
+without corrupted training copies & 92.7 [84.1--98.8] & 86.0 [68.5--100] & 17.6 [9.8--26.2] & 1.5 [0.0--3.6] & 0.90\\
+without speech-derived training & 90.0 [83.3--95.5] & 82.0 [69.2--94.1] & 14.0 [8.1--21.0] & 1.5 [0.0--4.9] & 0.90\\
+single mixed track & 96.4 [91.6--100] & 90.0 [79.1--100] & 23.5 [15.2--32.5] & 0.7 [0.0--2.5] & --\\
+\midrule
+\emph{Written text} (103 / 47 / 126): rules only & 72.8 [61.8--83.0] & 83.0 [72.1--94.4] & 29.4 [19.2--39.6] & 4.8 [0.8--10.1] & 0.69\\
+\emph{Written text}: PHAROS & 99.0 [96.9--100] & 97.9 [93.2--100] & 15.1 [9.1--21.5] & 1.6 [0.0--3.9] & 0.94\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Protocol}
+We use five folds grouped by story family, so no version of a test story is seen in training. Training windows are cut at the middle and end of each turn, with one extra copy corrupted by word drops, misspellings and splits (8\% drop rate). The 144 fusion settings are chosen on four folds by minimising $4\,\cdot$missed scams $+\,5\cdot$late alerts $+$ benign warnings $+\,3\cdot$benign red alerts, then applied to the fifth. Per call we report: scam dialogues \emph{alerted} (warn or scam); \emph{alerted before compliance}; benign dialogues \emph{warned} (any alert); and benign dialogues reaching \emph{scam}. Intervals are 95\% percentile bootstrap intervals over story families.
+
+\section{Results}
+\subsection{Detection and timing}
+Table~\ref{tab:main} gives the speech-derived results. The full system alerts on 105 of 110 scam dialogues and does so before compliance in 46 of 50, while 25 of 136 benign dialogues are warned and two reach \emph{scam}. The first alert typically arrives on the first risky turn (median lag 0 turns, upper quartile 2). Keyword rules under the same fusion find only half of the scams. Among the design choices, training on recogniser output matters most: without it, recall falls by 5.5 points (95\% interval 1.9 to 9.9) and timely alerts by 10 points (3.1 to 16.7), although benign warnings also drop, by 4.4 points ($-0.9$ to 10.2). Recording the two parties separately does not change recall measurably, but a single mixed track raises benign warnings by 5.1 points (1.2 to 9.6). Removing the keyword features, the retrieval features or the corrupted copies has no clearly separable effect. Choosing thresholds on all dialogues instead of held-out folds gives the same counts here.
+
+
+\subsection{Fusion rules, languages and errors}
+Table~\ref{tab:fusion} removes parts of the fusion stage. Recall stays at 105 of 110 in every case, so the classifier decides \emph{whether} a scam is noticed. The fusion rules affect mainly false alarms: with smoothing, peak memory, tactic count and compliance rule all removed, benign calls reaching \emph{scam} rise from 2 to 5 of 136 and benign warnings from 25 to 28. The compliance rule shows no benefit on these data. By language, recall on speech-derived text is 36/36 for English, 40/40 for Hindi and 29/34 for Punjabi, and benign warnings are 6/47, 12/46 and 7/43. On written Hinglish and Punglish all 28 scams are alerted. The five missed speech-derived scams are two utility-disconnection stories and one each of the job-task, refund and relative-in-distress types. Of the 25 benign warnings, ten are family requests for money and six are customer-care calls: they differ from scams mainly in who is really calling, which words alone often cannot show.
+
+\begin{table}[t]
+\centering
+\caption{Fusion rules removed one at a time (speech-derived text; 105/110 scam calls alerted in every row)}
+\label{tab:fusion}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Fusion & Before compl. & Benign warned & Benign \emph{scam}\\
+& (of 50) & (of 136) & (of 136)\\
+\midrule
+Full & 46 & 25 & 2\\
+No smoothing & 47 & 28 & 3\\
+No peak memory & 46 & 24 & 2\\
+One tactic suffices for \emph{scam} & 46 & 25 & 3\\
+No compliance rule & 46 & 25 & 1\\
+All four removed & 47 & 28 & 5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Recogniser choice}
+Table~\ref{tab:asr} compares recognisers on FLEURS test speech passed through AMR-NB, with references and outputs transliterated as above. IndicConformer's error rate is about a third of Whisper large-v3's on Hindi and Punjabi.
+
+\begin{table}[t]
+\centering
+\caption{Word error rate (\%) on AMR-NB-coded FLEURS speech (60 Hindi, 60 Punjabi, 40 English utterances); time per 5-s chunk on a T4 GPU}
+\label{tab:asr}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Hindi & Punjabi & English & Time (s)\\
+\midrule
+Whisper small & 72 & 100 & 20 & 0.1--0.35\\
+Whisper large-v3 & 30 & 80 & 10 & 0.4--1.4\\
+IndicConformer 600M & \textbf{11} & \textbf{26} & -- & 0.04\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Chunk length and latency}
+On a T4 GPU a chunk costs 18~ms for voice activity detection and about 0.9~s for recognition; the text stage, fusion and explanation take a median of 0.1 to 0.15~s on a laptop CPU, and network and upload add 0.4--0.5~s. We replayed the ten recordings chunk by chunk, one request at a time as the phone does, against the GPU engine through a public HTTPS tunnel (Table~\ref{tab:chunk}). The deployed model used here had seen text modelled on four of these calls, so this measures latency, not accuracy. Shorter chunks reach the red alert sooner, and 3-s chunks with 1-s overlap were the fastest stable setting: with 2-s chunks and 1-s overlap, processing could not keep pace and the recogniser invented a sentence from a greeting, raising a premature alert.
+
+\begin{table}[t]
+\centering
+\caption{Mean time until the \emph{scam} alert over seven scam recordings, and round-trip time per chunk}
+\label{tab:chunk}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Chunking & Time to alert (s) & Median (s) & 95th pct. (s)\\
+\midrule
+10 s & 46.4 & 2.05 & 2.56\\
+5 s & 38.7 & 1.52 & 1.82\\
+3 s & 37.4 & 1.40 & 1.63\\
+3 s, 1 s overlap & \textbf{35.0} & 1.37 & 1.55\\
+2 s, 1 s overlap & 35.3 & 1.33 & 1.51\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Role-played calls}
+With audio processed by the GPU engine (5-s chunks) and a model that had seen no text modelled on these calls, all seven scam recordings were alerted (six reaching \emph{scam}) and the three benign ones stayed safe. In the only call where the role-played victim complies, the \emph{scam} alert came 28~s before the card number was read. That call was also played aloud to a phone running the app, which captured it by microphone and sent it to the hosted engine: \emph{scam} appeared 47~s after capture started, 26~s before the card number. Replaying the released draft transcripts (from the small Whisper model) instead, which anyone can repeat, gives the same counts; the call that stops at \emph{warn} is then a mixed English--Hindi--Punjabi one whose draft transcript is badly wrong. Ten calls cannot support a rate estimate.
+
+\subsection{Robustness to recognition errors}
+We replayed the released transcripts with 8\%, 15\% and 25\% of words dropped and further words misspelt or split, over ten random seeds, giving 70 scam and 30 benign trials per rate. Scam trials alerted fall only from 70 of 70 without corruption to 67, 67 and 65, but trials reaching \emph{scam} fall from 60 to 54, 48 and 36. At most one benign trial in 30 is warned at each rate and none reaches \emph{scam}. Recognition errors thus mainly weaken a red alert into a warning rather than silence it.
+
+\subsection{Anatomy of one call}
+Fig.~\ref{fig:call} traces the call score when the released draft transcripts are replayed through the engine. In the scam call, the engine warns at 30~s and turns to \emph{scam} at 50~s, 23~s before the role-played victim reads the card number. The \emph{scam} alert names three tactics (claims to be an official, asks for card details, pressures to act now) and quotes the words it rests on (``refund right away yeah please do''). The score falls once the caller stops pushing, but the latch keeps the verdict. The two benign calls stay below the warning threshold, although their scores climb towards it late in the call.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=43mm, xmin=0, xmax=150, ymin=0, ymax=1.05,
+  xlabel={call time (s)}, ylabel={score $s_t$}, label style={font=\footnotesize}, tick label style={font=\scriptsize},
+  legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, draw=none, fill=none}, legend columns=3]
+\addplot[thick, mark=*, mark size=0.9pt] coordinates {(5,0.02)(10,0.10)(15,0.24)(20,0.36)(25,0.38)(30,0.53)(35,0.71)(40,0.84)(45,0.91)(50,0.94)(55,0.96)(60,0.92)(65,0.93)(70,0.88)(75,0.81)(80,0.66)(85,0.51)(90,0.48)(95,0.39)(100,0.34)(105,0.23)(110,0.18)(115,0.23)(120,0.61)(125,0.67)(130,0.76)(135,0.74)(140,0.77)(145,0.70)(150,0.62)};
+\addlegendentry{scam (r18)}
+\addplot[densely dotted, thick, mark=o, mark size=0.9pt] coordinates {(5,0.00)(10,0.00)(15,0.01)(20,0.05)(25,0.14)(30,0.38)(35,0.41)(40,0.38)};
+\addlegendentry{benign (r11)}
+\addplot[densely dashed, thick, mark=triangle, mark size=1.2pt] coordinates {(5,0.00)(10,0.00)(15,0.00)(20,0.01)(25,0.03)(30,0.04)(35,0.16)(40,0.35)};
+\addlegendentry{benign (r12)}
+\draw[gray, dashed] (axis cs:0,0.5) -- (axis cs:150,0.5) node[pos=0.99, above left, font=\scriptsize]{$\tau_w$};
+\draw[gray, dashed] (axis cs:0,0.9) -- (axis cs:150,0.9) node[pos=0.99, above left, font=\scriptsize]{$\tau_s$};
+\draw (axis cs:73,0) -- (axis cs:73,1.05);
+\node[font=\scriptsize, anchor=north west] at (axis cs:73,1.05) {card number read};
+\node[font=\scriptsize, anchor=south east] at (axis cs:30,0.53) {warn};
+\node[font=\scriptsize, anchor=south east] at (axis cs:50,0.94) {scam};
+\end{axis}
+\end{tikzpicture}
+\caption{Call score when the released draft transcripts of three role-played recordings are replayed.}
+\label{fig:call}
+\end{figure}
+
+\subsection{Synthetic-voice detection}
+In an earlier training run of this recipe, an XLS-R detector with 12.0\% equal error rate (EER) on the ASVspoof 2021 telephone evaluation set~\cite{liu2023} flagged 89\% of the chunks of our real recordings as synthetic at its benchmark threshold. A threshold chosen on the recordings lowered this to 5\%, but the share of 2021 spoofed utterances caught fell from 84\% to 55\%, and English fakes from an unseen generator (Bark) became inseparable from real calls. A benchmark EER therefore did not predict usable behaviour on our channel, and we keep the voice score as supporting evidence only.
+
+\subsection{Additions that did not help}
+Table~\ref{tab:neg} summarises components we built and tested but left switched off. Where a comparison depends on alert thresholds, these were tuned on the evaluated dialogues, so those figures are optimistic. Two additions were kept for other reasons: a conditional random field that extracts organisation, amount and tool names (span F1 0.65 against 0.34 for a gazetteer) enriches the alert text, and the safeguards of online learning limit damage from wrong feedback.
+
+\begin{table}[t]
+\centering
+\caption{Heavier components compared with the simpler design}
+\label{tab:neg}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\columnwidth}>{\raggedright\arraybackslash}p{0.67\columnwidth}@{}}
+\toprule
+Addition & Outcome\\
+\midrule
+Frozen BGE-m3~\cite{chen2024} or multilingual E5~\cite{wang2024e5} embeddings with logistic heads & Mean window AUC over folds 0.87 and 0.79, against 0.92 for TF-IDF.\\
+Stacked TF-IDF + E5 committee & Benign warnings 19 vs.\ 23 of 136, but benign \emph{scam} 3 vs.\ 1; warned on a benign recording.\\
+Online weight updates with L2-SP~\cite{li2018}, replay and gating & No gain over growing the retrieval memory alone, which did help: benign warnings halved (17\% to 8\%) in a simulated stream. With 20\% wrong answers, 136 of 177 scams still reached \emph{scam} with safeguards, 78 without.\\
+WavLM speaker embeddings~\cite{chen2022} & On one two-party call, frame accuracy 0.57 online (0.76 offline) vs.\ 0.70 for a spectral baseline.\\
+eGeMAPS~\cite{eyben2016} urgency & Did not separate scam from benign recordings (AUC 0.33).\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Limitations}
+The main lesson is that what the classifier is given mattered more than how large it is. A sparse linear model did better than frozen pretrained encoders, training it on recogniser output raised recall, and a recogniser suited to Hindi and Punjabi cut the word error rate by about two thirds. The rolling memory did not change recall but reduced false alarms.
+
+The limitations are substantial. The dialogues are machine-generated, their speech versions use synthetic voices that are easier to recognise than spontaneous callers, and Hindi and Punjabi text is unreviewed; field performance is likely to be lower. The real-audio set has only ten role-played calls, English-led, mixed into a single channel and with one compliance event, so it does not exercise two-track capture. That capture was checked on cellular calls, but the complete chain has not yet been verified on a live cellular call, and there is no user study. A benign warning rate near one in six would cause alert fatigue. Capture needs a privileged installation, which limits deployment to rooted or vendor-supported devices and enlarges the phone's attack surface, and audio leaves the phone, so a deployable version needs consent handling and ideally on-device inference. The voice detector has not been evaluated on a live human caller. No real victim or third-party call data were used.
+
+\section{Conclusion}
+PHAROS shows, on scripted and role-played data, that a warning during an English, Hindi or Punjabi scam call is feasible with a routed recogniser, a small text classifier and tactic-aware fusion, evaluated by when the warning arrives and not only whether it does. The next steps are native-speaker review, consented recordings of realistic calls, live cellular trials and on-device inference.
+
+\section*{Code and Data Availability}
+{\raggedright\noindent Engine, dialogue corpus, training notebooks and \texttt{paper/evaluate.py}, which regenerates the text-pipeline results (branch \texttt{feat/v2.2-advanced-engine}):\\
+\url{https://github.com/NamanmeetSingh/PHAROS-AI-Engine}\\
+Android application:\\
+\url{https://github.com/Arora-Janak-1005/PHAROS}\par}
+
+\section*{Acknowledgment}
+The authors thank Prabhjot Singh and Ishpuneet Singh for their guidance.
+
+\bibliographystyle{IEEEtran}
+\bibliography{etal,refs}
+
+\end{document}
